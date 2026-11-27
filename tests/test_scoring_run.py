@@ -309,3 +309,28 @@ def test_env_mode_must_agree_with_flag(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_default_client_never_goes_live_in_replay() -> None:
     client = scoring_run.default_client_factory(Mode.REPLAY)
     assert client.mode is Mode.REPLAY
+
+
+# --- committed recordings (S1.9) -------------------------------------------------------------------------------------
+
+CASSETTES = ROOT / "scoring" / "cassettes"
+
+
+def test_committed_recordings_replay_every_scenario_through_every_hard_gate(tmp_path: Path,
+                                                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    """The real agent and the real adapter in REPLAY against the committed cassettes: no run fails, every gate passes.
+
+    Uses the default runner and client factory, so this is what CI's score-replay does, minus the results file.
+    """
+    monkeypatch.delenv("RECALL_MODE", raising=False)
+    report = scoring_run.score("replay", results_dir=tmp_path / "results", sha="abc1234", day="2026-11-27")
+    assert [o.scenario_id for o in report.outcomes] == [s["scenario_id"] for s in SPECS.values()]
+    assert [o.error for o in report.outcomes if o.error] == []
+    assert report.passed, failed(report)
+
+
+def test_committed_recordings_carry_no_key_material() -> None:
+    marker = "sk-" + "ant"  # split so repo-wide key greps don't match this line
+    files = sorted(CASSETTES.glob("*.json"))
+    assert files, "no recordings committed"
+    assert [p.name for p in files if marker in p.read_text(encoding="utf-8")] == []
