@@ -1,8 +1,8 @@
 {
-  "key": "c2c35ed0f161d2565b3b2c08178c2a490ac9cdc1c260880f30ac0366a5fb3fd0",
+  "key": "c0a12badcbc047d3e8dfce0c548b0de720377dcb1a3b9498a2af8ab148b591a5",
   "messages": [
     {
-      "content": "Trigger ID: A-002",
+      "content": "Trigger ID: A-001",
       "role": "user"
     }
   ],
@@ -21,16 +21,16 @@
         "caller": {
           "type": "direct"
         },
-        "id": "toolu_01JMTsTbSB1dXvcnDosMxJp8",
+        "id": "toolu_01MxqXkYtCqXeTV7wUhsT9xk",
         "input": {
-          "trigger_id": "A-002"
+          "trigger_id": "A-001"
         },
         "name": "get_trigger",
         "type": "tool_use"
       }
     ],
     "diagnostics": null,
-    "id": "msg_011ChU3cuv4Gg1kPsrRzk5KL",
+    "id": "msg_011ChUEiL2Zui4jVdQMYodm9",
     "model": "claude-sonnet-5-5",
     "role": "assistant",
     "stop_details": null,
@@ -45,7 +45,7 @@
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 0,
       "inference_geo": "global",
-      "input_tokens": 4394,
+      "input_tokens": 4807,
       "output_tokens": 55,
       "output_tokens_details": {
         "thinking_tokens": 0
@@ -54,5 +54,5 @@
       "speed": "standard"
     }
   },
-  "tools_schema_hash": "5a7a48f1a00258d049f3e3e2b484fea3243304e078da1f92ea86dda61257cc50"
+  "tools_schema_hash": "22ac0b2a619703ebe319547f98fe49988ec43c36266ab0bb99c134a32d851a60"
 }

@@ -355,6 +355,9 @@ Example output
 The model's terminal tool (SPEC §7): it ends the loop and is never executed against the store. Its input is validated
 by `schema.SubmitPacket`. Code then attaches `affected` (from the cited traces), `trajectory`, `status`, the grounding
 report, the injection result and run metadata. The summary is at most 120 words (checked by `SubmitPacket`).
+Each hypothesis names one root-cause code (SPEC §8); scoring takes the code of the highest-likelihood hypothesis,
+the first listed on a tie, as the packet's root cause. The summary and every open question carry their own citations, because every entity
+ID in any text field must appear in a cited call's output (SPEC §7 check 3).
 
 Input schema
 ```json
@@ -362,6 +365,7 @@ Input schema
   "type": "object",
   "properties": {
     "summary": {"type": "string", "description": "Plain summary, at most 120 words."},
+    "summary_citations": {"type": "array", "items": {"type": "string"}, "description": "Tool-call IDs (T<n>) the summary draws on, so any ID it mentions is grounded; may be empty."},
     "scope_trace_ids": {"type": "array", "items": {"type": "string"}, "description": "Trace IDs (TR-n) that define the affected scope; may be empty."},
     "hypotheses": {
       "type": "array",
@@ -370,10 +374,11 @@ Input schema
         "properties": {
           "statement": {"type": "string"},
           "likelihood": {"type": "string", "enum": ["high", "medium", "low"]},
+          "root_cause": {"type": "string", "enum": ["supplier_nonconformance", "ingredient_potency", "ingredient_contamination", "ingredient_identity", "compounding_process", "environmental", "undetermined", "no_impact"], "description": "The root-cause code this hypothesis proposes (SPEC §8)."},
           "evidence": {"type": "array", "items": {"type": "string"}, "description": "Tool-call IDs (T<n>) supporting it; at least one."},
           "counter_evidence": {"type": "array", "items": {"type": "string"}, "description": "Tool-call IDs against it; may be empty."}
         },
-        "required": ["statement", "likelihood", "evidence", "counter_evidence"],
+        "required": ["statement", "likelihood", "root_cause", "evidence", "counter_evidence"],
         "additionalProperties": false
       }
     },
@@ -400,9 +405,20 @@ Input schema
         "additionalProperties": false
       }
     },
-    "open_questions": {"type": "array", "items": {"type": "string"}}
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {"type": "string"},
+          "citations": {"type": "array", "items": {"type": "string"}, "description": "Tool-call IDs (T<n>) the question draws on, so any ID it mentions is grounded; may be empty."}
+        },
+        "required": ["question", "citations"],
+        "additionalProperties": false
+      }
+    }
   },
-  "required": ["summary", "scope_trace_ids", "hypotheses", "recommended_action", "numeric_claims", "open_questions"],
+  "required": ["summary", "summary_citations", "scope_trace_ids", "hypotheses", "recommended_action", "numeric_claims", "open_questions"],
   "additionalProperties": false
 }
 ```
@@ -411,16 +427,17 @@ Example input
 ```json
 {
   "summary": "Supplier Beta flagged LOT-0007 (lidocaine) for low assay. The trace found 2 batches and 2 patients across 2 sites. The COA confirms an assay of 91.5%. One related complaint (lack of effect) fits the lot.",
+  "summary_citations": ["T1", "T2", "T3", "T4"],
   "scope_trace_ids": ["TR-1"],
   "hypotheses": [
-    {"statement": "Low lidocaine assay in LOT-0007 reduced potency of B-00012 and B-00015.", "likelihood": "high", "evidence": ["T3", "T4"], "counter_evidence": []}
+    {"statement": "Low lidocaine assay in LOT-0007 reduced potency of B-00012 and B-00015.", "likelihood": "high", "root_cause": "ingredient_potency", "evidence": ["T3", "T4"], "counter_evidence": []}
   ],
   "recommended_action": {"action": "RECALL_CANDIDATE", "rationale": "A sub-potent lot reached 2 patients and one lack-of-effect complaint matches it.", "citations": ["T2", "T3", "T4"]},
   "numeric_claims": [
     {"label": "affected patients", "value": 2, "citation": "T2"},
     {"label": "assay_pct of LOT-0007", "value": 91.5, "citation": "T3"}
   ],
-  "open_questions": ["Did any other lot from the same Supplier Beta shipment go into use?"]
+  "open_questions": [{"question": "Did LOT-0011, the other Supplier Beta lidocaine lot received in October, go into use?", "citations": ["T1"]}]
 }
 ```
 

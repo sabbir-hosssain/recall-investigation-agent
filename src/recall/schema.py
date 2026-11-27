@@ -265,6 +265,7 @@ class _PacketPart(BaseModel):
 class Hypothesis(_PacketPart):
     statement: NonEmptyStr
     likelihood: Likelihood
+    root_cause: RootCause  # SPEC §8 code; root-cause top-1 = the highest-likelihood hypothesis's code (#42)
     evidence: list[ToolCallId]  # grounding check 1 (≥ 1 citation) is the checker's job, so an empty list parses
     counter_evidence: list[ToolCallId] = Field(default_factory=list)
 
@@ -281,15 +282,24 @@ class NumericClaim(_PacketPart):
     citation: ToolCallId
 
 
+class OpenQuestion(_PacketPart):
+    """Something the investigation couldn't establish. Any entity ID it mentions must be grounded (SPEC §7 check 3),
+    so it can cite the calls it draws on; the list may be empty."""
+
+    question: NonEmptyStr
+    citations: list[ToolCallId] = Field(default_factory=list)
+
+
 class SubmitPacket(_PacketPart):
     """Input of the model's terminal `submit_packet` tool. Scope, trajectory and status are never in here."""
 
     summary: NonEmptyStr
+    summary_citations: list[ToolCallId] = Field(default_factory=list)  # so IDs in the summary are grounded
     scope_trace_ids: list[TraceId] = Field(default_factory=list)
     hypotheses: list[Hypothesis] = Field(default_factory=list)
     recommended_action: RecommendedAction
     numeric_claims: list[NumericClaim] = Field(default_factory=list)
-    open_questions: list[str] = Field(default_factory=list)
+    open_questions: list[OpenQuestion] = Field(default_factory=list)
 
     @field_validator("summary")
     @classmethod

@@ -118,7 +118,7 @@ def test_complaint_dispense_is_optional_and_alert_lots_may_be_empty() -> None:
 PACKET = {
     "summary": "LOT-0007 reached 2 patients.",
     "scope_trace_ids": ["TR-1"],
-    "hypotheses": [{"statement": "Low assay.", "likelihood": "high", "evidence": ["T3"], "counter_evidence": []}],
+    "hypotheses": [{"statement": "Low assay.", "likelihood": "high", "root_cause": "ingredient_potency", "evidence": ["T3"], "counter_evidence": []}],
     "recommended_action": {"action": "RECALL_CANDIDATE", "rationale": "Sub-potent lot.", "citations": ["T2"]},
     "numeric_claims": [{"label": "patients", "value": 2, "citation": "T2"}],
     "open_questions": [],
@@ -139,6 +139,11 @@ def test_submit_packet_round_trip() -> None:
         lambda p: p | {"recommended_action": {**p["recommended_action"], "citations": ["TR-1"]}},
         lambda p: p | {"affected": {"patient_ids": ["PT-0012"]}},  # scope is attached by code, never by the model
         lambda p: p | {"status": "SUBMITTED"},
+        lambda p: p | {"open_questions": ["a bare string is no longer accepted"]},
+        lambda p: p | {"open_questions": [{"question": "Q?", "citations": ["TR-1"]}]},
+        lambda p: p | {"summary_citations": ["TR-1"]},
+        lambda p: p | {"hypotheses": [{k: v for k, v in p["hypotheses"][0].items() if k != "root_cause"}]},
+        lambda p: p | {"hypotheses": [{**p["hypotheses"][0], "root_cause": "bad_luck"}]},
     ],
 )
 def test_submit_packet_rejects(mutate) -> None:

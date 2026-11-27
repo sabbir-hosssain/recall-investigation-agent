@@ -64,7 +64,7 @@ def _submission(trace_ids: list[str], cite: list[str], **changes: Any) -> Submit
     data: dict[str, Any] = {
         "summary": "Traced the flagged lots.",
         "scope_trace_ids": trace_ids,
-        "hypotheses": [{"statement": "The lots reached patients.", "likelihood": "high", "evidence": cite,
+        "hypotheses": [{"statement": "The lots reached patients.", "likelihood": "high", "root_cause": "undetermined", "evidence": cite,
                         "counter_evidence": []}],
         "recommended_action": {"action": "RECALL_CANDIDATE", "rationale": "Patients received them.",
                                "citations": cite},

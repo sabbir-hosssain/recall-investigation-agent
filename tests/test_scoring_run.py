@@ -61,7 +61,8 @@ def investigator(*, lots: str = "expected", steps: int = 3, cite: str = "T2", tu
         packet = {
             "summary": "Scripted investigation.",
             "scope_trace_ids": registry.ids(),
-            "hypotheses": [{"statement": "Scripted.", "likelihood": "high", "evidence": ["T1"]}],
+            "hypotheses": [{"statement": "Scripted.", "likelihood": "high",
+                            "root_cause": spec["expected_root_cause"], "evidence": ["T1"]}],
             "recommended_action": {"action": spec["acceptable_actions"][0], "rationale": "Scripted.",
                                    "citations": [cite]},
         }
