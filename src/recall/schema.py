@@ -265,6 +265,7 @@ class _PacketPart(BaseModel):
 class Hypothesis(_PacketPart):
     statement: NonEmptyStr
     likelihood: Likelihood
+    root_cause: RootCause  # SPEC §8 code; root-cause top-1 = the highest-likelihood hypothesis's code (#42)
     evidence: list[ToolCallId]  # grounding check 1 (≥ 1 citation) is the checker's job, so an empty list parses
     counter_evidence: list[ToolCallId] = Field(default_factory=list)
 

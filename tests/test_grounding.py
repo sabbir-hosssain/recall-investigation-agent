@@ -65,7 +65,7 @@ EXAMPLE: dict[str, Any] = {
                "across 2 sites. The COA confirms an assay of 91.5%. One related complaint (lack of effect) fits the lot.",
     "scope_trace_ids": ["TR-1"],
     "hypotheses": [
-        {"statement": "Low lidocaine assay in LOT-0007 reduced potency of B-00012 and B-00015.", "likelihood": "high",
+        {"statement": "Low lidocaine assay in LOT-0007 reduced potency of B-00012 and B-00015.", "likelihood": "high", "root_cause": "ingredient_potency",
          "evidence": ["T3", "T4"], "counter_evidence": []}
     ],
     "recommended_action": {"action": "RECALL_CANDIDATE",

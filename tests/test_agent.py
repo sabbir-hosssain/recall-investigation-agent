@@ -59,7 +59,7 @@ def packet(**overrides: Any) -> dict[str, Any]:
         "summary": "Complaint traced to a lot; scope from the trace.",
         "scope_trace_ids": ["TR-1"],
         "hypotheses": [
-            {"statement": "The lot caused it.", "likelihood": "medium", "evidence": ["T1"], "counter_evidence": []}
+            {"statement": "The lot caused it.", "likelihood": "medium", "root_cause": "undetermined", "evidence": ["T1"], "counter_evidence": []}
         ],
         "recommended_action": {"action": "RECALL_CANDIDATE", "rationale": "Patients received it.", "citations": ["T2"]},
         "numeric_claims": [],

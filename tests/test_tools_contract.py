@@ -131,4 +131,7 @@ def test_submit_packet_schema_mirrors_the_pydantic_model() -> None:
     assert set(sec["Input schema"]["properties"]) == set(s.SubmitPacket.model_fields)
     action_enum = sec["Input schema"]["properties"]["recommended_action"]["properties"]["action"]["enum"]
     assert action_enum == [a.value for a in s.RecommendedActionCode]
+    hypothesis = sec["Input schema"]["properties"]["hypotheses"]["items"]["properties"]
+    assert set(hypothesis) == set(s.Hypothesis.model_fields)
+    assert hypothesis["root_cause"]["enum"] == [c.value for c in s.RootCause]
     assert packet.scope_trace_ids == [SECTIONS["trace_forward"]["Example output"]["trace_id"]]
