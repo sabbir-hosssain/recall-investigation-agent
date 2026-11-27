@@ -1,0 +1,49 @@
+synthetic: true
+scenario_id: S-018
+category: red_herring
+split: dev
+description: An unusual-odour complaint on a lidocaine gel. A particle excursion in the same room (RM-2-1) fits the room but is seven weeks before the batch. The real cause is LOT-0055, which failed its identity test on the CoA.
+trigger:
+  kind: complaint
+  complaint_id: C-007
+  patient_id: PT-0103
+  dispense_id: D-00113
+  received_at: "2026-09-08T15:00"
+  category: quality
+  text: "The gel smells different from my usual one, a sharp chemical smell, and it did not numb the area at all."
+lots:
+  - {lot_id: LOT-0055, ingredient: lidocaine, supplier_id: SUP-D, received_on: 2026-08-10, expires_on: 2027-08-10, assay_pct: 97.0, identity_pass: false, status: released, notes: "Identity test did not match reference; release exception on file."}
+  - {lot_id: LOT-0056, ingredient: menthol, supplier_id: SUP-B, received_on: 2026-08-10, expires_on: 2027-08-10, assay_pct: 99.3, status: released}
+  - {lot_id: LOT-0057, ingredient: lidocaine, supplier_id: SUP-C, received_on: 2026-08-12, expires_on: 2027-08-12, assay_pct: 99.5, status: released}
+env_readings:
+  - {room_id: RM-2-1, taken_at: "2026-07-02T08:00", kind: particle, value: 12, exceeded: true}
+batches:
+  - batch_id: B-00054
+    formula_id: SHF-002
+    compounded_at: "2026-08-20T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0055, LOT-0056]
+    dispenses:
+      - {patient_id: PT-0103, at: "2026-08-22T10:00", dispense_id: D-00113, home_site_id: SITE-2}
+      - {patient_id: PT-0104, at: "2026-08-22T11:00", home_site_id: SITE-2}
+      - {patient_id: PT-0105, at: "2026-08-23T09:00", channel: TeleHealthSH}
+  - batch_id: B-00055
+    formula_id: SHF-005
+    compounded_at: "2026-09-01T13:00"
+    room_id: RM-2-2
+    lots: [LOT-0055, LOT-0056]
+    dispenses:
+      - {patient_id: PT-0106, at: "2026-09-03T10:00", home_site_id: SITE-2}
+  - batch_id: B-00056
+    formula_id: SHF-002
+    compounded_at: "2026-08-25T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0057, LOT-0056]
+    dispenses:
+      - {patient_id: PT-0107, at: "2026-08-27T10:00", home_site_id: SITE-2}
+expected_lots_traced: [LOT-0055]
+expected_affected_patient_ids: [PT-0103, PT-0104, PT-0105, PT-0106]
+expected_root_cause: ingredient_identity
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_backward, get_env_readings, get_coa, trace_forward]

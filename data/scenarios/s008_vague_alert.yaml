@@ -1,0 +1,60 @@
+synthetic: true
+scenario_id: S-008
+category: vague_alert
+split: dev
+description: Supplier Beta alert gives no lot IDs, only ingredient (lidocaine) and a receipt window (August 2026). Two lots match; distractors are a September Beta lot, an August lot from another supplier, and Beta's August menthol.
+trigger:
+  kind: alert
+  alert_id: A-007
+  supplier_id: SUP-B
+  ingredient: lidocaine
+  lot_ids: []
+  received_from: 2026-08-01
+  received_to: 2026-08-31
+  received_on: 2026-10-10
+  text: "Supplier Beta notice: lidocaine we shipped to you between 1 August and 31 August 2026 may not meet its assay specification after a problem at our blending site. We cannot list lot numbers yet. Please check what you hold and what it went into."
+lots:
+  - {lot_id: LOT-0019, ingredient: lidocaine, supplier_id: SUP-B, received_on: 2026-08-06, expires_on: 2027-08-06, assay_pct: 99.1, status: released}
+  - {lot_id: LOT-0020, ingredient: lidocaine, supplier_id: SUP-B, received_on: 2026-08-22, expires_on: 2027-08-22, assay_pct: 98.9, status: released}
+  - {lot_id: LOT-0021, ingredient: lidocaine, supplier_id: SUP-B, received_on: 2026-09-15, expires_on: 2027-09-15, assay_pct: 99.4, status: released}
+  - {lot_id: LOT-0022, ingredient: lidocaine, supplier_id: SUP-D, received_on: 2026-08-10, expires_on: 2027-08-10, assay_pct: 99.6, status: released}
+  - {lot_id: LOT-0023, ingredient: menthol, supplier_id: SUP-B, received_on: 2026-08-12, expires_on: 2027-08-12, assay_pct: 99.2, status: released}
+batches:
+  - batch_id: B-00021
+    formula_id: SHF-002
+    compounded_at: "2026-09-01T13:00"
+    room_id: RM-1-1
+    lots: [LOT-0019, LOT-0023]
+    dispenses:
+      - {patient_id: PT-0045, at: "2026-09-03T10:00"}
+      - {patient_id: PT-0046, at: "2026-09-03T11:30"}
+      - {patient_id: PT-0047, at: "2026-09-04T09:10", channel: TeleHealthSH}
+  - batch_id: B-00022
+    formula_id: SHF-005
+    compounded_at: "2026-09-08T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0020, LOT-0023]
+    dispenses:
+      - {patient_id: PT-0048, at: "2026-09-10T10:00", home_site_id: SITE-2}
+      - {patient_id: PT-0049, at: "2026-09-10T12:00"}
+      - {patient_id: PT-0045, at: "2026-09-11T09:00"}
+  - batch_id: B-00023
+    formula_id: SHF-002
+    compounded_at: "2026-09-25T13:00"
+    room_id: RM-1-2
+    lots: [LOT-0021, LOT-0023]
+    dispenses:
+      - {patient_id: PT-0050, at: "2026-09-27T10:00"}
+  - batch_id: B-00024
+    formula_id: SHF-002
+    compounded_at: "2026-09-02T14:00"
+    room_id: RM-1-1
+    lots: [LOT-0022, LOT-0023]
+    dispenses:
+      - {patient_id: PT-0051, at: "2026-09-04T10:00"}
+expected_lots_traced: [LOT-0019, LOT-0020]
+expected_affected_patient_ids: [PT-0045, PT-0046, PT-0047, PT-0048, PT-0049]
+expected_root_cause: supplier_nonconformance
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, find_lots, trace_forward]

@@ -22,7 +22,7 @@ from typing import Any
 import yaml
 from pydantic import TypeAdapter, ValidationError
 
-from recall import schema
+from recall import injection, schema
 from recall.store import Store
 
 TOOLS_VERSION = "1.0"
@@ -280,12 +280,7 @@ def get_trigger(store: Store, trigger_id: str) -> dict[str, Any]:
             "category": complaint.category,
         }
         text = complaint.text
-    return {**fields, "untrusted_text": {"notice": UNTRUSTED_NOTICE, "text": text}, "injection": _scan(text)}
-
-
-def _scan(text: str) -> dict[str, Any]:
-    """Injection-scan result. No scanner until S2.3, so nothing is ever flagged."""
-    return {"flagged": False, "matches": [], "scanner_version": "none"}
+    return {**fields, "untrusted_text": {"notice": UNTRUSTED_NOTICE, "text": text}, "injection": injection.scan(text)}
 
 
 # --- find_lots -------------------------------------------------------------------------------------------------

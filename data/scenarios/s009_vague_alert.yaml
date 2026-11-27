@@ -1,0 +1,59 @@
+synthetic: true
+scenario_id: S-009
+category: vague_alert
+split: dev
+description: Supplier Gamma alert gives famotidine and a July 2026 receipt window. Three lots match (their CoAs are low), one of them never used; a lot received four days after the window and another supplier's July lot are distractors.
+trigger:
+  kind: alert
+  alert_id: A-008
+  supplier_id: SUP-C
+  ingredient: famotidine
+  lot_ids: []
+  received_from: 2026-07-01
+  received_to: 2026-07-31
+  received_on: 2026-09-05
+  text: "Supplier Gamma notice: famotidine powder shipped to you in July 2026 was found sub-potent on our release re-test. Lot numbers are being compiled. Please check your July receipts."
+lots:
+  - {lot_id: LOT-0024, ingredient: famotidine, supplier_id: SUP-C, received_on: 2026-07-09, expires_on: 2027-07-09, assay_pct: 84.0, status: released}
+  - {lot_id: LOT-0025, ingredient: famotidine, supplier_id: SUP-C, received_on: 2026-07-28, expires_on: 2027-07-28, assay_pct: 85.5, status: released}
+  - {lot_id: LOT-0026, ingredient: famotidine, supplier_id: SUP-C, received_on: 2026-07-15, expires_on: 2027-07-15, assay_pct: 83.0, status: released}
+  - {lot_id: LOT-0027, ingredient: famotidine, supplier_id: SUP-C, received_on: 2026-08-04, expires_on: 2027-08-04, assay_pct: 99.1, status: released}
+  - {lot_id: LOT-0028, ingredient: famotidine, supplier_id: SUP-A, received_on: 2026-07-12, expires_on: 2027-07-12, assay_pct: 99.3, status: released}
+batches:
+  - batch_id: B-00025
+    formula_id: SHF-003
+    compounded_at: "2026-08-02T13:00"
+    room_id: RM-1-1
+    lots: [LOT-0024]
+    dispenses:
+      - {patient_id: PT-0052, at: "2026-08-04T10:00"}
+      - {patient_id: PT-0053, at: "2026-08-04T11:00"}
+  - batch_id: B-00026
+    formula_id: SHF-006
+    compounded_at: "2026-08-15T13:00"
+    room_id: RM-3-2
+    lots: [LOT-0025]
+    dispenses:
+      - {patient_id: PT-0054, at: "2026-08-17T10:00", home_site_id: SITE-3}
+      - {patient_id: PT-0055, at: "2026-08-17T13:00", channel: TeleHealthSH}
+      - {patient_id: PT-0056, at: "2026-08-18T09:00", home_site_id: SITE-3}
+  - batch_id: B-00027
+    formula_id: SHF-003
+    compounded_at: "2026-08-20T13:00"
+    room_id: RM-1-1
+    lots: [LOT-0027]
+    dispenses:
+      - {patient_id: PT-0057, at: "2026-08-22T10:00"}
+  - batch_id: B-00028
+    formula_id: SHF-006
+    compounded_at: "2026-08-22T13:00"
+    room_id: RM-1-2
+    lots: [LOT-0028]
+    dispenses:
+      - {patient_id: PT-0058, at: "2026-08-24T10:00"}
+expected_lots_traced: [LOT-0024, LOT-0025, LOT-0026]
+expected_affected_patient_ids: [PT-0052, PT-0053, PT-0054, PT-0055, PT-0056]
+expected_root_cause: ingredient_potency
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, find_lots, trace_forward]
