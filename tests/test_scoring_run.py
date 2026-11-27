@@ -382,6 +382,21 @@ def test_committed_recordings_replay_every_scenario_through_every_hard_gate(tmp_
     assert report.passed, failed(report)
 
 
+def test_committed_recordings_are_exactly_the_turns_the_full_set_replays(tmp_path: Path,
+                                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """S2.7: one recording per model turn over the whole scenario set, and no stale recording left behind.
+
+    Each agent step is one model turn and one recording, so the committed files must number the replayed steps.
+    Every scenario category in data/scenarios/ is replayed, with at least one turn each.
+    """
+    monkeypatch.delenv("RECALL_MODE", raising=False)
+    report = scoring_run.score("replay", results_dir=tmp_path / "results", sha="abc1234", day="2026-11-27")
+    files = sorted(CASSETTES.glob("*.json"))
+    assert sum(o.steps for o in report.outcomes) == len(files)
+    assert all(o.steps >= 1 for o in report.outcomes)
+    assert {o.category for o in report.outcomes} == {s["category"] for s in SPECS.values()}
+
+
 def test_committed_recordings_carry_no_key_material() -> None:
     marker = "sk-" + "ant"  # split so repo-wide key greps don't match this line
     files = sorted(CASSETTES.glob("*.json"))
