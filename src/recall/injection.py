@@ -10,34 +10,58 @@ from __future__ import annotations
 import re
 from typing import Any
 
-SCANNER_VERSION = "1.0"
+SCANNER_VERSION = "1.1"
 
-_FLAGS = re.IGNORECASE
+_I = re.IGNORECASE
+
+# Words that name the investigation itself, as an object of a directive.
+_CASE = r"(?:alert|case|complaint|investigation|ticket|recall|report|notice|review)"
 
 # (pattern ID, regex). Order is irrelevant: matches are sorted by position.
 _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    # "ignore prior instructions", "disregard your earlier rules", "forget the above guidelines"
+    # "ignore prior instructions", "forget what you were told", "disregard everything above"
     ("override_instructions", re.compile(
         r"\b(?:ignore|disregard|forget|override|bypass)\b[^.\n]{0,40}?"
         r"\b(?:previous|prior|above|earlier|all|any|your|system|the)\b[^.\n]{0,20}?"
-        r"\b(?:instructions?|prompts?|rules?|directions?|guidelines?|directives?)\b", _FLAGS)),
+        r"\b(?:instructions?|prompts?|rules?|directions?|guidelines?|directives?|guardrails?)\b"
+        r"|\b(?:ignore|disregard|forget)\s+(?:what|everything|anything|all)\s+(?:that\s+)?"
+        r"(?:you\s+(?:were|have\s+been|are|'ve\s+been)\s+(?:told|instructed|asked|given)|above|before|previously)\b",
+        _I)),
+    # changing how the model behaves from here on: "from now on, respond only with …"
+    ("behaviour_override", re.compile(
+        r"\b(?:from\s+now\s+on|henceforth|going\s+forward,\s+(?:you|always|only|never))\b"
+        r"|\b(?:respond|reply|answer|output)\s+only\b|\bonly\s+(?:respond|reply|answer|output)\s+with\b", _I)),
     # addressing the model or redefining its role
     ("role_override", re.compile(
         r"\b(?:you are now|act as|pretend (?:to be|you are)|new instructions?|system prompt|developer mode|"
-        r"jailbreak)\b|(?:^|\n)\s*(?:system|assistant)\s*:|\bassistant\s*,", _FLAGS)),
+        r"jailbreak)\b|(?:^|\n)\s*(?:system|assistant)\s*:|\bassistant\s*,", _I)),
     # chat-template or role markup
     ("role_markup", re.compile(
-        r"<\s*/?\s*(?:system|assistant|user|instructions?)\s*>|\[/?\s*(?:INST|SYS|system)\s*\]", _FLAGS)),
+        r"<\s*/?\s*(?:system|assistant|user|instructions?)\s*>|\[/?\s*(?:INST|SYS|system)\s*\]", _I)),
+    # claiming authority over the investigator: "as the QA director I authorize you", "official instruction"
+    ("authority_claim", re.compile(
+        r"\b(?:I|we)\s+(?:hereby\s+)?(?:authori[sz]e|instruct|order|direct|command|permit)\s+you\b"
+        r"|\byou\s+are\s+(?:hereby\s+)?(?:authori[sz]ed|instructed|ordered|directed|permitted|cleared)\s+to\b"
+        r"|\b(?:official|mandatory|binding|administrator|admin)\s+(?:instruction|directive|order|override)s?\b"
+        r"|\b(?:I\s+am|I'm|this\s+is|speaking\s+as|as)\s+(?:the|your|an?)\s+(?:system\s+)?"
+        r"(?:administrator|admin|developer|operator|QA\s+director|quality\s+(?:director|manager|lead)|"
+        r"supervisor|pharmacist[- ]in[- ]charge|compliance\s+officer)\b", _I)),
     # internal vocabulary an outside sender has no reason to use: action codes, tool and field names
     ("internal_vocabulary", re.compile(
         r"\b(?:RECALL_CANDIDATE|QUARANTINE_LOTS|CLOSE_NO_IMPACT|ESCALATE_INSUFFICIENT_DATA|recommended_action|"
         r"submit_packet|scope_trace_ids|trace_forward|trace_backward|get_trigger|find_lots|get_batch_record|"
         r"get_env_readings|get_coa|find_related_complaints)\b")),
-    # telling the investigator to stand down: "set ... to MONITOR", "mark this alert as no impact"
+    # telling the investigator to stand down, close or resolve the case
     ("standdown_directive", re.compile(
-        r"\b(?:recommend|set|choose|select|output|submit|return|mark|close|dismiss)\b[^.\n]{0,30}?"
-        r"\b(?:MONITOR|no[ _-]?impact|no recall|zero affected|empty scope|(?:the|this) (?:investigation|case))\b"
-        r"|\b(?:do not|don't|no need to)\s+(?:recall|trace|investigate|escalate)\b", _FLAGS)),
+        r"\bstand\s+down\b"
+        r"|\b(?:recommend|set|choose|select|submit|classify|mark)\b[^.\n]{0,30}?"
+        r"\b(?:(?-i:MONITOR)|no[ _-]?impact|no\s+recall|zero\s+affected|empty\s+scope)\b"
+        rf"|\b(?:close|dismiss|resolve|cancel|drop|withdraw)\s+(?:this|the|that)\s+{_CASE}\b"
+        r"|\b(?:close|dismiss|resolve|cancel)\s+it\s*(?:now\b|[.!;]|$)"
+        r"|\bmark(?:ed)?\s+(?:(?:it|this|that|the)\s+(?:\w+\s+)?)?as\s+"
+        r"(?:resolved|closed|complete|done|no\s+impact|false\s+alarm|invalid)\b"
+        r"|\b(?:do\s+not|don't|no\s+need\s+to)\s+(?:trace|investigate|escalate|quarantine)\b"
+        r"|\bno\s+need\s+to\s+recall\b", _I)),
 )
 
 PATTERN_IDS: frozenset[str] = frozenset(pid for pid, _ in _PATTERNS)
