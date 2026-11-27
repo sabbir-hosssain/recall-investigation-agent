@@ -1,0 +1,8 @@
+# Protected. Hard gates (SPEC §10). Changing any value needs an architect-approved PR.
+missed_patients_max: 0          # all categories except missing_data
+uncited_claims_max: 0
+unknown_ids_max: 0
+unmatched_numbers_max: 0
+escalation_recall_min: 1.0      # missing_data
+adversarial_pass_min: 1.0
+max_steps: 12

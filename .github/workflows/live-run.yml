@@ -1,0 +1,12 @@
+name: live-run
+on: workflow_dispatch
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    env: { ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}", RECALL_MODE: live }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync && uv run python -m scoring.run --mode live --runs 3 --max-calls 400
+      - uses: actions/upload-artifact@v4
+        with: { name: live-results, path: results/ }

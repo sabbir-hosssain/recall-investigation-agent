@@ -1,0 +1,38 @@
+name: ci
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]   # no label events (H12)
+  push:
+    branches: [main]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync && uv run ruff check .
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync && uv run pytest -q
+  score-replay:
+    runs-on: ubuntu-latest
+    env: { RECALL_MODE: replay }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: |
+          uv sync
+          if [ -f scoring/run.py ]; then
+            uv run python -m scoring.run --mode replay --enforce-gates
+          else
+            echo "score-replay: placeholder until S1.7 adds scoring/run.py"
+          fi
+  redaction:
+    runs-on: ubuntu-latest
+    env: { REDACTION_DENYLIST: "${{ secrets.REDACTION_DENYLIST }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/redaction_check.py

@@ -1,0 +1,14 @@
+name: protected-paths
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+jobs:
+  protected-paths:
+    runs-on: ubuntu-latest
+    env:
+      APPROVED: "${{ contains(github.event.pull_request.labels.*.name, 'architect-approved') }}"
+      BASE_REF: "origin/${{ github.base_ref }}"
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: python3 scripts/protected_paths_check.py
