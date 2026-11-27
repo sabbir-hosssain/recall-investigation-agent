@@ -1,5 +1,5 @@
 # STATE (rewritten by the orchestrator at each merge; one screen max)
-Milestone: M2 exit criteria pass on main with the merge of carrier #53. **Gate 2 reached: stopped.** Run 17:47–~18:45 ET, 27 Nov. Gate 2 packet: docs/gate-2-packet.md (follow-up orchestrator PR).
+Milestone: M2 exit criteria pass on main with the merge of carrier #53. **Gate 2 reached: stopped.** Run 17:47–~18:45 ET, 27 Nov. Gate 2 packet: docs/gate-2-packet.md (PR "Gate 2 review packet").
 Active (by lane): data — · tools — · agent — · scoring —
 Last merges to main: #53 M2 carrier (S2.1 #45, S2.2 #50, S2.3 #46, S2.4 #47, S2.6 #51, S2.7 #52) · #49 #41 · #48 S2.5 · #44 · #43
 Blocked (architect): none open. Gate 2 decisions are listed in the packet.
