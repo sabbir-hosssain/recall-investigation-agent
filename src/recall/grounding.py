@@ -7,7 +7,8 @@ the packet; the caller decides the status (`GROUNDING_FAILED`) and shows the rep
 1. Every hypothesis has at least one `evidence` citation; the recommended action has at least one citation.
 2. Every cited call ID (evidence, counter-evidence, action citations, numeric citations) is in the trajectory.
 3. Every entity ID (`schema.GROUNDED_ID_PATTERN`) in a text field appears in the output of at least one call the
-   packet cites anywhere. Error outputs ground nothing. Otherwise `UNKNOWN_ID`.
+   packet cites anywhere, outside `get_trigger`'s `untrusted_text`. Error outputs ground nothing. Otherwise
+   `UNKNOWN_ID`.
 4. Every numeric claim's value equals a number in its own cited call's output (normalised as a decimal; booleans and
    digits inside strings are not numbers). Error outputs hold no numbers.
 5. Every `scope_trace_id` is in the run's trace registry.
@@ -130,8 +131,15 @@ def _is_error(output: Any) -> bool:
     return isinstance(output, dict) and "error" in output
 
 
+UNTRUSTED_KEY = "untrusted_text"  # get_trigger's wrapper for the alert or complaint text (docs/TOOLS.md)
+
+
 def _ids_in(output: Any) -> set[str]:
-    """IDs in the output's string keys and values, scanned as text (not as escaped JSON, where `\\n` hides `\\b`)."""
+    """IDs in the output's string keys and values, scanned as text (not as escaped JSON, where `\\n` hides `\\b`).
+
+    The `untrusted_text` subtree is skipped: an ID quoted there was written by whoever sent the alert or complaint,
+    so it is not evidence the entity exists. Structured trigger fields (`lot_ids`, `patient_id`, …) still count.
+    """
     if _is_error(output):
         return set()
     return {entity_id for text in _strings_in(output) for entity_id in GROUNDED_ID_PATTERN.findall(text)}
@@ -142,6 +150,8 @@ def _strings_in(node: Any) -> Iterator[str]:
         yield node
     elif isinstance(node, dict):
         for key, value in node.items():
+            if key == UNTRUSTED_KEY:
+                continue
             yield from _strings_in(key)
             yield from _strings_in(value)
     elif isinstance(node, list | tuple):
