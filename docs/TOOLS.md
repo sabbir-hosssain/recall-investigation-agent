@@ -356,7 +356,7 @@ The model's terminal tool (SPEC §7): it ends the loop and is never executed aga
 by `schema.SubmitPacket`. Code then attaches `affected` (from the cited traces), `trajectory`, `status`, the grounding
 report, the injection result and run metadata. The summary is at most 120 words (checked by `SubmitPacket`).
 Each hypothesis names one root-cause code (SPEC §8); scoring takes the code of the highest-likelihood hypothesis,
-the first listed on a tie, as the packet's root cause. Open questions carry their own citations, because every entity
+the first listed on a tie, as the packet's root cause. The summary and every open question carry their own citations, because every entity
 ID in any text field must appear in a cited call's output (SPEC §7 check 3).
 
 Input schema
@@ -365,6 +365,7 @@ Input schema
   "type": "object",
   "properties": {
     "summary": {"type": "string", "description": "Plain summary, at most 120 words."},
+    "summary_citations": {"type": "array", "items": {"type": "string"}, "description": "Tool-call IDs (T<n>) the summary draws on, so any ID it mentions is grounded; may be empty."},
     "scope_trace_ids": {"type": "array", "items": {"type": "string"}, "description": "Trace IDs (TR-n) that define the affected scope; may be empty."},
     "hypotheses": {
       "type": "array",
@@ -417,7 +418,7 @@ Input schema
       }
     }
   },
-  "required": ["summary", "scope_trace_ids", "hypotheses", "recommended_action", "numeric_claims", "open_questions"],
+  "required": ["summary", "summary_citations", "scope_trace_ids", "hypotheses", "recommended_action", "numeric_claims", "open_questions"],
   "additionalProperties": false
 }
 ```
@@ -426,6 +427,7 @@ Example input
 ```json
 {
   "summary": "Supplier Beta flagged LOT-0007 (lidocaine) for low assay. The trace found 2 batches and 2 patients across 2 sites. The COA confirms an assay of 91.5%. One related complaint (lack of effect) fits the lot.",
+  "summary_citations": ["T1", "T2", "T3", "T4"],
   "scope_trace_ids": ["TR-1"],
   "hypotheses": [
     {"statement": "Low lidocaine assay in LOT-0007 reduced potency of B-00012 and B-00015.", "likelihood": "high", "root_cause": "ingredient_potency", "evidence": ["T3", "T4"], "counter_evidence": []}

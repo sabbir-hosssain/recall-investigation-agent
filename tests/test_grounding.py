@@ -168,6 +168,18 @@ def test_rule3_open_question_grounded_by_its_own_citation() -> None:
     assert GroundingCode.UNKNOWN_ID not in _codes(_check(packet))
 
 
+def test_rule3_summary_grounded_by_its_own_citation() -> None:
+    packet = _packet(summary="Check room RM-1-1.", summary_citations=["T5"])
+    assert GroundingCode.UNKNOWN_ID not in _codes(_check(packet))
+    assert GroundingCode.UNKNOWN_ID in _codes(_check(_packet(summary="Check room RM-1-1.")))
+
+
+def test_rule2_summary_citation_must_exist() -> None:
+    report = _check(_packet(summary_citations=["T9"]))
+    unknown = [i for i in report.issues if i.code == GroundingCode.UNKNOWN_CITATION]
+    assert [i.location for i in unknown] == ["summary_citations"]
+
+
 def test_rule2_open_question_citation_must_exist() -> None:
     report = _check(_packet(open_questions=[{"question": "Anything else?", "citations": ["T9"]}]))
     unknown = [i for i in report.issues if i.code == GroundingCode.UNKNOWN_CITATION]

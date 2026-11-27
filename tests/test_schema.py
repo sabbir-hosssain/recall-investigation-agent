@@ -141,6 +141,7 @@ def test_submit_packet_round_trip() -> None:
         lambda p: p | {"status": "SUBMITTED"},
         lambda p: p | {"open_questions": ["a bare string is no longer accepted"]},
         lambda p: p | {"open_questions": [{"question": "Q?", "citations": ["TR-1"]}]},
+        lambda p: p | {"summary_citations": ["TR-1"]},
         lambda p: p | {"hypotheses": [{k: v for k, v in p["hypotheses"][0].items() if k != "root_cause"}]},
         lambda p: p | {"hypotheses": [{**p["hypotheses"][0], "root_cause": "bad_luck"}]},
     ],

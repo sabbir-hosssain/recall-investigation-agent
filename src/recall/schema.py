@@ -294,6 +294,7 @@ class SubmitPacket(_PacketPart):
     """Input of the model's terminal `submit_packet` tool. Scope, trajectory and status are never in here."""
 
     summary: NonEmptyStr
+    summary_citations: list[ToolCallId] = Field(default_factory=list)  # so IDs in the summary are grounded
     scope_trace_ids: list[TraceId] = Field(default_factory=list)
     hypotheses: list[Hypothesis] = Field(default_factory=list)
     recommended_action: RecommendedAction

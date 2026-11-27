@@ -96,6 +96,7 @@ def _check_citations_present(packet: SubmitPacket) -> Iterator[GroundingIssue]:
 
 def _citations(packet: SubmitPacket) -> Iterator[tuple[str, str]]:
     """(location, call ID) for every citation in the packet."""
+    yield from (("summary_citations", c) for c in packet.summary_citations)
     for n, hyp in enumerate(packet.hypotheses):
         yield from ((f"hypotheses[{n}].evidence", c) for c in hyp.evidence)
         yield from ((f"hypotheses[{n}].counter_evidence", c) for c in hyp.counter_evidence)
