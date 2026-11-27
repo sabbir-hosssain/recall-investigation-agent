@@ -109,3 +109,63 @@ def test_labelled_edges_exist(spec: dict) -> None:
         assert d["patient_id"] == complaint["patient_id"]
         b = next(b for b in batches if b["batch_id"] == d["batch_id"])
         assert set(b["ingredient_lot_ids"]) & set(traced)
+
+
+# --- S2.1: full universe ---------------------------------------------------------------------------------------
+
+TARGETS = {"lots.jsonl": 40, "batches.jsonl": 60, "dispenses.jsonl": 300, "patients.jsonl": 150}
+
+
+@pytest.mark.parametrize("name", sorted(TARGETS))
+def test_sizes_within_25_percent(name: str) -> None:
+    n, target = len(_rows(name)), TARGETS[name]
+    assert target * 0.75 <= n <= target * 1.25, (name, n)
+
+
+def test_three_sites_rooms_and_readings() -> None:
+    assert {s["name"] for s in _rows("sites.jsonl")} == {"SH North", "SH Central", "SH South"}
+    site_ids = {s["site_id"] for s in _rows("sites.jsonl")}
+    rooms = {r["room_id"]: r["site_id"] for r in _rows("rooms.jsonl")}
+    assert set(rooms.values()) == site_ids
+    assert {r["room_id"] for r in _rows("env_readings.jsonl")} == set(rooms)
+    assert {b["site_id"] for b in _rows("batches.jsonl")} == site_ids
+    assert all(rooms[b["room_id"]] == b["site_id"] for b in _rows("batches.jsonl"))
+
+
+def test_referential_integrity() -> None:
+    lots = {r["lot_id"] for r in _rows("lots.jsonl")}
+    batches = {r["batch_id"]: r for r in _rows("batches.jsonl")}
+    patients = {r["patient_id"]: r for r in _rows("patients.jsonl")}
+    dispenses = _rows("dispenses.jsonl")
+    sites = {s["site_id"] for s in _rows("sites.jsonl")}
+    suppliers = {s["supplier_id"] for s in _rows("suppliers.jsonl")}
+    assert all(lot["supplier_id"] in suppliers for lot in _rows("lots.jsonl"))
+    assert all(set(b["ingredient_lot_ids"]) <= lots for b in batches.values())
+    assert all(p["home_site_id"] in sites for p in patients.values())
+    for d in dispenses:
+        assert d["batch_id"] in batches and d["patient_id"] in patients
+        assert d["dispensed_at"] >= batches[d["batch_id"]]["compounded_at"]
+        assert d["channel"] == patients[d["patient_id"]]["channel"]
+    dispense_ids = {d["dispense_id"] for d in dispenses}
+    for c in _rows("complaints.jsonl"):
+        assert c["patient_id"] in patients and (c["dispense_id"] is None or c["dispense_id"] in dispense_ids)
+    for a in _rows("alerts.jsonl"):
+        assert a["supplier_id"] in suppliers and set(a["lot_ids"]) <= lots
+    for name, key in [("lots.jsonl", "lot_id"), ("batches.jsonl", "batch_id"), ("patients.jsonl", "patient_id"),
+                      ("dispenses.jsonl", "dispense_id"), ("dispenses.jsonl", "rx_id")]:
+        ids = [r[key] for r in _rows(name)]
+        assert len(ids) == len(set(ids)), (name, key)
+
+
+def test_channels_and_cross_site_patients() -> None:
+    patients = {r["patient_id"]: r for r in _rows("patients.jsonl")}
+    batches = {r["batch_id"]: r for r in _rows("batches.jsonl")}
+    dispenses = _rows("dispenses.jsonl")
+    assert {p["channel"] for p in patients.values()} == {"walk_in", "eRx", "TeleHealthSH"}
+    assert {d["channel"] for d in dispenses} == {"walk_in", "eRx", "TeleHealthSH"}
+    served: dict[str, set[str]] = {}
+    for d in dispenses:
+        served.setdefault(d["patient_id"], set()).add(batches[d["batch_id"]]["site_id"])
+    cross = [p for p, sites in served.items() if sites - {patients[p]["home_site_id"]}]
+    assert len(cross) >= 10
+    assert {patients[p]["home_site_id"] for p in cross} == {"SITE-1", "SITE-2", "SITE-3"}
