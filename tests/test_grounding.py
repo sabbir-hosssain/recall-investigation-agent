@@ -190,6 +190,34 @@ def test_rule3_matches_whole_ids_only() -> None:
     assert _check(packet).passed
 
 
+@pytest.mark.parametrize(
+    "sep",
+    ["\n", "\t", "\r", "\f", "\b", " ", " ", " ", '"', "\\", "/"],
+    ids=["newline", "tab", "carriage-return", "form-feed", "backspace", "nbsp", "em-space", "line-separator",
+         "quote", "backslash", "slash"],
+)
+def test_rule3_finds_ids_after_any_separator_in_output_text(sep: str) -> None:
+    """IDs are found in the string content itself, not in an escaped serialisation (`\\n` would hide the boundary)."""
+    trigger = T1_TRIGGER | {"untrusted_text": {"notice": "n", "text": f"first line{sep}LOT-0007{sep}B-00015 end"}}
+    outputs = {"T1": trigger}
+    packet = _packet(
+        summary="LOT-0007 went into B-00015.",
+        hypotheses=_hyp(statement="B-00015 used LOT-0007.", evidence=["T1"]),
+        recommended_action=_action(citations=["T1"]),
+        numeric_claims=[],
+        scope_trace_ids=[],
+    )
+    report = _check(packet, outputs)
+    assert report.passed, report.issues
+
+
+def test_rule3_finds_ids_in_output_keys() -> None:
+    outputs = {"T1": {"by_batch": {"B-00015": 3}}}
+    packet = _packet(summary="B-00015 was dispensed.", hypotheses=_hyp(evidence=["T1"], statement="B-00015."),
+                     recommended_action=_action(citations=["T1"]), numeric_claims=[], scope_trace_ids=[])
+    assert _check(packet, outputs).passed
+
+
 # --- rule 4: every numeric claim's value appears in its cited tool output ---------------------------------------
 
 

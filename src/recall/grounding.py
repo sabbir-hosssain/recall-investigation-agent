@@ -15,7 +15,6 @@ the packet; the caller decides the status (`GROUNDING_FAILED`) and shows the rep
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Container, Iterator, Mapping
 from decimal import Decimal
@@ -129,9 +128,22 @@ def _is_error(output: Any) -> bool:
 
 
 def _ids_in(output: Any) -> set[str]:
+    """IDs in the output's string keys and values, scanned as text (not as escaped JSON, where `\\n` hides `\\b`)."""
     if _is_error(output):
         return set()
-    return set(GROUNDED_ID_PATTERN.findall(json.dumps(output, sort_keys=True)))
+    return {entity_id for text in _strings_in(output) for entity_id in GROUNDED_ID_PATTERN.findall(text)}
+
+
+def _strings_in(node: Any) -> Iterator[str]:
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            yield from _strings_in(key)
+            yield from _strings_in(value)
+    elif isinstance(node, list | tuple):
+        for value in node:
+            yield from _strings_in(value)
 
 
 def _check_entity_ids(packet: SubmitPacket, outputs: Mapping[str, Any]) -> Iterator[GroundingIssue]:
