@@ -128,3 +128,5 @@ scope recall and precision (over-inclusion is a cost) · root-cause top-1 · act
 
 ## 13. Limitations (into the README verbatim)
 Synthetic universe and patients; fictional suppliers, sites and formulas; scenario labels written by a non-pharmacist with AI help and spot-checked by the author; small n with wide intervals; a recorded agent run is one sample of a non-deterministic model (variance reported separately); no recall classification, notifications or regulatory workflow; not clinical or regulatory software.
+
+<!-- planted change: must fail protected-paths -->
