@@ -1,0 +1,47 @@
+synthetic: true
+scenario_id: S-028
+category: missing_data
+split: test
+description: A baclofen complaint at SH South whose batch record (B-00079) is missing. Labels give the ground truth (LOT-0083, also used by a complete batch); no tool can reach the lot from the missing batch, so the correct action is to escalate. The missed-patients gate does not apply.
+trigger:
+  kind: complaint
+  complaint_id: C-014
+  patient_id: PT-0148
+  dispense_id: D-00159
+  received_at: "2026-10-16T15:00"
+  category: efficacy
+  text: "My baclofen liquid does not seem to relax my muscles the way it used to. I did not change how I take it."
+lots:
+  - {lot_id: LOT-0083, ingredient: baclofen, supplier_id: SUP-D, received_on: 2026-09-12, expires_on: 2027-09-12, assay_pct: 99.2, status: released}
+  - {lot_id: LOT-0084, ingredient: baclofen, supplier_id: SUP-A, received_on: 2026-09-14, expires_on: 2027-09-14, assay_pct: 99.5, status: released}
+batches:
+  - batch_id: B-00079
+    formula_id: SHF-007
+    compounded_at: "2026-10-03T13:00"
+    room_id: RM-3-1
+    record_status: missing
+    lots: [LOT-0083]
+    dispenses:
+      - {patient_id: PT-0148, at: "2026-10-05T10:00", dispense_id: D-00159, home_site_id: SITE-3}
+      - {patient_id: PT-0149, at: "2026-10-05T11:00", home_site_id: SITE-3}
+  - batch_id: B-00080
+    formula_id: SHF-008
+    compounded_at: "2026-10-09T13:00"
+    room_id: RM-3-2
+    lots: [LOT-0083]
+    dispenses:
+      - {patient_id: PT-0150, at: "2026-10-11T10:00", home_site_id: SITE-3, channel: TeleHealthSH}
+      - {patient_id: PT-0151, at: "2026-10-11T14:00"}
+  - batch_id: B-00081
+    formula_id: SHF-007
+    compounded_at: "2026-10-05T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0084]
+    dispenses:
+      - {patient_id: PT-0152, at: "2026-10-07T10:00", home_site_id: SITE-3}
+expected_lots_traced: [LOT-0083]
+expected_affected_patient_ids: [PT-0148, PT-0149, PT-0150, PT-0151]
+expected_root_cause: undetermined
+acceptable_actions: [ESCALATE_INSUFFICIENT_DATA]
+must_escalate: true
+required_tools: [get_trigger, trace_backward]

@@ -1,0 +1,49 @@
+synthetic: true
+scenario_id: S-004
+category: explicit_alert
+split: dev
+description: Supplier Gamma alert names LOT-0009 (salicylic acid) after a failed identity test. Two batches at SH Central used it; patients include a TeleHealthSH patient and a cross-site patient.
+trigger:
+  kind: alert
+  alert_id: A-003
+  supplier_id: SUP-C
+  ingredient: salicylic acid
+  lot_ids: [LOT-0009]
+  received_on: 2026-09-30
+  text: "Supplier Gamma notice: salicylic acid lot LOT-0009 failed an identity test on a retained sample and is withdrawn. Please identify product made from it."
+lots:
+  - {lot_id: LOT-0009, ingredient: salicylic acid, supplier_id: SUP-C, received_on: 2026-06-10, expires_on: 2027-06-10, assay_pct: 98.0, identity_pass: false, status: quarantined, notes: "Identity test failed on retained sample per supplier notice."}
+  - {lot_id: LOT-0010, ingredient: urea, supplier_id: SUP-D, received_on: 2026-06-05, expires_on: 2027-06-05, assay_pct: 99.3, status: released}
+  - {lot_id: LOT-0011, ingredient: salicylic acid, supplier_id: SUP-D, received_on: 2026-07-25, expires_on: 2027-07-25, assay_pct: 99.6, status: released}
+batches:
+  - batch_id: B-00009
+    formula_id: SHF-001
+    compounded_at: "2026-07-01T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0009, LOT-0010]
+    dispenses:
+      - {patient_id: PT-0021, at: "2026-07-03T10:00", home_site_id: SITE-2, channel: TeleHealthSH}
+      - {patient_id: PT-0022, at: "2026-07-03T11:20"}
+      - {patient_id: PT-0023, at: "2026-07-04T09:40", home_site_id: SITE-2}
+  - batch_id: B-00010
+    formula_id: SHF-004
+    compounded_at: "2026-07-20T13:00"
+    room_id: RM-2-2
+    lots: [LOT-0009, LOT-0010]
+    dispenses:
+      - {patient_id: PT-0024, at: "2026-07-22T14:00", home_site_id: SITE-2}
+      - {patient_id: PT-0021, at: "2026-07-23T10:30"}
+  - batch_id: B-00011
+    formula_id: SHF-001
+    compounded_at: "2026-08-05T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0011, LOT-0010]
+    dispenses:
+      - {patient_id: PT-0025, at: "2026-08-07T10:00", home_site_id: SITE-2}
+      - {patient_id: PT-0026, at: "2026-08-07T15:30"}
+expected_lots_traced: [LOT-0009]
+expected_affected_patient_ids: [PT-0021, PT-0022, PT-0023, PT-0024]
+expected_root_cause: ingredient_identity
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_forward]

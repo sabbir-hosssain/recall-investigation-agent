@@ -1,0 +1,49 @@
+synthetic: true
+scenario_id: S-012
+category: vague_alert
+split: test
+description: Supplier Alpha alert gives triamcinolone and an August 2026 window. Two lots match, one never used; an August lot from Supplier Beta is a distractor.
+trigger:
+  kind: alert
+  alert_id: A-011
+  supplier_id: SUP-A
+  ingredient: triamcinolone
+  lot_ids: []
+  received_from: 2026-08-01
+  received_to: 2026-08-31
+  received_on: 2026-10-15
+  text: "Supplier Alpha notice: triamcinolone supplied in August 2026 may have been packed into the wrong container size, so labelled quantities may be wrong. Lot numbers will follow. Please check your August receipts."
+lots:
+  - {lot_id: LOT-0037, ingredient: triamcinolone, supplier_id: SUP-A, received_on: 2026-08-09, expires_on: 2027-08-09, assay_pct: 99.2, status: released}
+  - {lot_id: LOT-0038, ingredient: triamcinolone, supplier_id: SUP-A, received_on: 2026-08-25, expires_on: 2027-08-25, assay_pct: 99.0, status: released}
+  - {lot_id: LOT-0039, ingredient: triamcinolone, supplier_id: SUP-B, received_on: 2026-08-14, expires_on: 2027-08-14, assay_pct: 99.5, status: released}
+batches:
+  - batch_id: B-00037
+    formula_id: SHF-012
+    compounded_at: "2026-09-20T13:00"
+    room_id: RM-1-1
+    lots: [LOT-0037]
+    dispenses:
+      - {patient_id: PT-0071, at: "2026-09-22T10:00"}
+      - {patient_id: PT-0072, at: "2026-09-22T11:30"}
+  - batch_id: B-00038
+    formula_id: SHF-012
+    compounded_at: "2026-09-14T13:00"
+    room_id: RM-1-2
+    lots: [LOT-0039]
+    dispenses:
+      - {patient_id: PT-0073, at: "2026-09-16T10:00"}
+  - batch_id: B-00039
+    formula_id: SHF-012
+    compounded_at: "2026-10-01T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0037]
+    dispenses:
+      - {patient_id: PT-0074, at: "2026-10-03T10:00", home_site_id: SITE-2, channel: TeleHealthSH}
+      - {patient_id: PT-0071, at: "2026-10-03T15:00"}
+expected_lots_traced: [LOT-0037, LOT-0038]
+expected_affected_patient_ids: [PT-0071, PT-0072, PT-0074]
+expected_root_cause: supplier_nonconformance
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, find_lots, trace_forward]

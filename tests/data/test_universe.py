@@ -17,9 +17,6 @@ sys.path.insert(0, str(ROOT))  # `data` is a namespace package at the repo root
 from data.generator import build
 
 UNIVERSE = ROOT / "data" / "universe"
-LABELS = {"expected_lots_traced", "expected_affected_patient_ids", "expected_root_cause", "acceptable_actions",
-          "must_escalate", "required_tools", "split", "category"}
-ACTIONS = {"RECALL_CANDIDATE", "QUARANTINE_LOTS", "MONITOR", "CLOSE_NO_IMPACT", "ESCALATE_INSUFFICIENT_DATA"}
 SEED = tomllib.loads((ROOT / "config.toml").read_text())["universe"]["seed"]
 
 
@@ -73,42 +70,7 @@ def test_suppliers_and_ingredients_and_formulas() -> None:
         assert {lots[x]["ingredient"] for x in b["ingredient_lot_ids"]} == needed, b["batch_id"]
 
 
-def test_three_specs_with_all_labels() -> None:
-    specs = _specs()
-    assert {s["category"] for s in specs} == {"explicit_alert", "complaint_to_lot", "no_impact"}
-    for s in specs:
-        assert s["synthetic"] is True
-        assert LABELS <= set(s), s["scenario_id"]
-        assert set(s["acceptable_actions"]) <= ACTIONS
-        assert s["split"] in {"dev", "test"}
-
-
-@pytest.mark.parametrize("spec", _specs(), ids=lambda s: s["scenario_id"])
-def test_labelled_edges_exist(spec: dict) -> None:
-    lots = {r["lot_id"] for r in _rows("lots.jsonl")}
-    batches = _rows("batches.jsonl")
-    dispenses = _rows("dispenses.jsonl")
-    patients = {r["patient_id"] for r in _rows("patients.jsonl")}
-    traced = spec["expected_lots_traced"]
-    assert set(traced) <= lots
-    batch_ids = {b["batch_id"] for b in batches if set(b["ingredient_lot_ids"]) & set(traced)}
-    reached = {d["patient_id"] for d in dispenses if d["batch_id"] in batch_ids}
-    assert reached == set(spec["expected_affected_patient_ids"])
-    assert reached <= patients
-    if spec["category"] == "no_impact":
-        assert not batch_ids
-    else:
-        assert batch_ids
-    trig = spec["trigger"]
-    if trig["kind"] == "alert":
-        alert = next(a for a in _rows("alerts.jsonl") if a["alert_id"] == trig["alert_id"])
-        assert alert["lot_ids"] == trig["lot_ids"] == traced
-    else:
-        complaint = next(c for c in _rows("complaints.jsonl") if c["complaint_id"] == trig["complaint_id"])
-        d = next(d for d in dispenses if d["dispense_id"] == complaint["dispense_id"])
-        assert d["patient_id"] == complaint["patient_id"]
-        b = next(b for b in batches if b["batch_id"] == d["batch_id"])
-        assert set(b["ingredient_lot_ids"]) & set(traced)
+# Spec labels and their edges are tested in tests/data/test_scenarios.py (S2.2).
 
 
 # --- S2.1: full universe ---------------------------------------------------------------------------------------
@@ -117,9 +79,22 @@ TARGETS = {"lots.jsonl": 40, "batches.jsonl": 60, "dispenses.jsonl": 300, "patie
 
 
 @pytest.mark.parametrize("name", sorted(TARGETS))
-def test_sizes_within_25_percent(name: str) -> None:
+def test_sizes_cover_the_plan_targets(name: str) -> None:
+    """S2.2 note: the ~30 scenario specs alone now place more lots and patients than the PLAN's S2.1 figures
+    (~40 lots, ~150 patients), so the S2.1 +-25% ceiling no longer applies. The floor does, and the total must be the
+    specs' own records plus the S2.1 background volume exactly (nothing else is added)."""
     n, target = len(_rows(name)), TARGETS[name]
-    assert target * 0.75 <= n <= target * 1.25, (name, n)
+    assert n >= target * 0.75, (name, n)
+    specs = _specs()
+    spec_n = {
+        "lots.jsonl": sum(len(s["lots"]) for s in specs),
+        "batches.jsonl": sum(len(s["batches"]) for s in specs),
+        "dispenses.jsonl": sum(len(b["dispenses"]) for s in specs for b in s["batches"]),
+        "patients.jsonl": len({d["patient_id"] for s in specs for b in s["batches"] for d in b["dispenses"]}),
+    }[name]
+    filler = {"lots.jsonl": build.N_FILLER_LOTS, "batches.jsonl": build.N_FILLER_BATCHES,
+              "dispenses.jsonl": build.N_FILLER_DISPENSES, "patients.jsonl": build.N_FILLER_PATIENTS}[name]
+    assert n == spec_n + filler, (name, n, spec_n, filler)
 
 
 def test_three_sites_rooms_and_readings() -> None:

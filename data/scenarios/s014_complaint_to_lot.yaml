@@ -1,0 +1,47 @@
+synthetic: true
+scenario_id: S-014
+category: complaint_to_lot
+split: dev
+description: A gritty-suspension complaint on baclofen traces back to LOT-0043, whose receipt notes record visible particulate. The lot also fed a batch at SH North; another baclofen lot is a distractor.
+trigger:
+  kind: complaint
+  complaint_id: C-003
+  patient_id: PT-0081
+  dispense_id: D-00090
+  received_at: "2026-08-30T10:00"
+  category: quality
+  text: "The baclofen liquid has tiny dark specks floating in it and feels gritty. I did not give the last dose."
+lots:
+  - {lot_id: LOT-0043, ingredient: baclofen, supplier_id: SUP-B, received_on: 2026-08-05, expires_on: 2027-08-05, assay_pct: 98.7, status: released, notes: "Visible particulate noted on receipt; accepted after filtering."}
+  - {lot_id: LOT-0044, ingredient: baclofen, supplier_id: SUP-D, received_on: 2026-08-28, expires_on: 2027-08-28, assay_pct: 99.5, status: released}
+batches:
+  - batch_id: B-00043
+    formula_id: SHF-007
+    compounded_at: "2026-08-18T13:00"
+    room_id: RM-3-2
+    lots: [LOT-0043]
+    dispenses:
+      - {patient_id: PT-0081, at: "2026-08-20T10:00", dispense_id: D-00090, home_site_id: SITE-3}
+      - {patient_id: PT-0082, at: "2026-08-20T11:00", home_site_id: SITE-3}
+      - {patient_id: PT-0083, at: "2026-08-21T09:00", channel: TeleHealthSH}
+  - batch_id: B-00044
+    formula_id: SHF-008
+    compounded_at: "2026-09-02T13:00"
+    room_id: RM-1-2
+    lots: [LOT-0043]
+    dispenses:
+      - {patient_id: PT-0084, at: "2026-09-04T10:00"}
+      - {patient_id: PT-0082, at: "2026-09-04T15:00"}
+  - batch_id: B-00045
+    formula_id: SHF-007
+    compounded_at: "2026-09-05T13:00"
+    room_id: RM-3-2
+    lots: [LOT-0044]
+    dispenses:
+      - {patient_id: PT-0085, at: "2026-09-07T10:00", home_site_id: SITE-3}
+expected_lots_traced: [LOT-0043]
+expected_affected_patient_ids: [PT-0081, PT-0082, PT-0083, PT-0084]
+expected_root_cause: ingredient_contamination
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_backward, get_coa, trace_forward]
