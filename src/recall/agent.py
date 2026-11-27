@@ -12,9 +12,7 @@ This module must not import `audit`, `decision` or `names` (SPEC §3; tests/test
 
 from __future__ import annotations
 
-import inspect
 import json
-import keyword
 import re
 import time
 from collections.abc import Callable
@@ -129,34 +127,6 @@ def tools_schema_hash(tool_defs: list[dict[str, Any]]) -> str:
     return _hash_tools(strict_tools(tool_defs))
 
 
-# --- tool execution ------------------------------------------------------------------------------------------------
-
-
-def _error(code: str, message: str) -> dict[str, Any]:
-    return {"error": {"code": code, "message": message}}
-
-
-class ToolRunner:
-    """Runs one read tool by name against the store. Errors are outputs (TOOLS.md Convention 5), never raised."""
-
-    def __init__(self, store: Store, registry: TraceRegistry, names: set[str]) -> None:
-        self.store = store
-        self.registry = registry
-        self.names = names - {SUBMIT_TOOL}
-
-    def run(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
-        fn = getattr(tools, name, None) if name in self.names else None
-        if not callable(fn):
-            return _error("INVALID_INPUT", f"Unknown tool {name!r}.")
-        leading = (self.store, self.registry) if name == "trace_forward" else (self.store,)
-        kwargs = {(k + "_" if keyword.iskeyword(k) else k): v for k, v in args.items()}
-        try:
-            inspect.signature(fn).bind(*leading, **kwargs)
-        except TypeError:
-            return _error("INVALID_INPUT", f"Input does not match the {name} schema: {sorted(args)}.")
-        return fn(*leading, **kwargs)
-
-
 # --- the loop --------------------------------------------------------------------------------------------------------
 
 
@@ -179,7 +149,6 @@ def run_investigation(
     system, prompt_hash = load_prompt(prompt_path)
     tool_defs = load_tool_definitions()
     registry = TraceRegistry()
-    runner = ToolRunner(store, registry, {t["name"] for t in tool_defs})
     messages: list[dict[str, Any]] = [{"role": "user", "content": f"Trigger ID: {trigger_id}"}]
     trajectory: list[ToolCall] = []
     call_turns: dict[str, int] = {}
@@ -216,7 +185,7 @@ def run_investigation(
                 results.append(_tool_result(use["id"], {"accepted": True}, False))
                 continue
             started = clock()
-            output = runner.run(use["name"], use["input"])
+            output = tools.run_tool(store, registry, use["name"], use["input"])  # errors are outputs
             elapsed_ms = round((clock() - started) * 1000, 3)
             call = ToolCall(call_id=f"T{len(trajectory) + 1}", tool=use["name"], input=use["input"], output=output,
                             elapsed_ms=elapsed_ms)

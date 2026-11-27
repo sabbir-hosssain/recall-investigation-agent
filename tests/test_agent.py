@@ -308,6 +308,22 @@ def test_tool_errors_are_logged_outputs(store: Store) -> None:
     assert all(r["is_error"] is True for r in tool_results(client.calls[1]["messages"][-1]))
 
 
+def test_get_env_readings_with_from_and_to_runs_through_the_loop(store: Store) -> None:
+    """The model's `from`/`to` keys (TOOLS.md) reach the tool; the output matches the shared dispatcher's."""
+    args = {"room_id": "RM-1-1", "from": "2026-10-01", "to": "2026-10-31"}
+    client = ScriptedClient(
+        [
+            response(tool_use("get_env_readings", args, "toolu_a")),
+            response(tool_use("submit_packet", packet(scope_trace_ids=[]), "toolu_b")),
+        ]
+    )
+    result = run_investigation("C-001", client=client, store=store)
+    [call] = result.trajectory
+    assert "error" not in call.output
+    assert call.output == tools.run_tool(store, TraceRegistry(), "get_env_readings", args)
+    assert call.output["count"] >= 1  # the fixture has a reading in RM-1-1 that month
+
+
 # --- with the real adapter: RECORD once, then REPLAY reproduces the run ---------------------------------------------
 
 
