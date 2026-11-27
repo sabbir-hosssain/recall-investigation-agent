@@ -1,0 +1,56 @@
+synthetic: true
+scenario_id: S-002
+category: complaint_to_lot
+split: dev
+description: A subpotent-looking famotidine complaint traces back to LOT-0003 (low assay); the same lot fed a second batch.
+trigger:
+  kind: complaint
+  complaint_id: C-001
+  patient_id: PT-0007
+  dispense_id: D-00010
+  received_at: "2026-08-12T16:00:00+00:00"
+  category: efficacy
+  text: "My child's famotidine suspension did not seem to work; symptoms returned within a day of each dose."
+lots:
+  - {lot_id: LOT-0003, ingredient: famotidine, supplier_id: SUP-C, received_on: 2026-06-25, expires_on: 2027-06-25, assay_pct: 82.0, status: released, notes: "Assay below specification on receipt; release exception on file."}
+  - {lot_id: LOT-0004, ingredient: famotidine, supplier_id: SUP-D, received_on: 2026-07-02, expires_on: 2027-07-02, assay_pct: 99.2, status: released}
+batches:
+  - batch_id: B-00003
+    formula_id: SHF-003
+    compounded_at: "2026-07-28T13:00:00+00:00"
+    room_id: RM-1-1
+    lots: [LOT-0003]
+    dispenses:
+      - {patient_id: PT-0007, at: "2026-07-30T10:00:00+00:00", dispense_id: D-00010}
+      - {patient_id: PT-0008, at: "2026-07-30T11:00:00+00:00"}
+      - {patient_id: PT-0009, at: "2026-07-31T09:30:00+00:00"}
+  - batch_id: B-00004
+    formula_id: SHF-006
+    compounded_at: "2026-08-03T14:00:00+00:00"
+    room_id: RM-1-2
+    lots: [LOT-0003]
+    dispenses:
+      - {patient_id: PT-0010, at: "2026-08-04T15:00:00+00:00"}
+      - {patient_id: PT-0011, at: "2026-08-05T10:40:00+00:00"}
+      - {patient_id: PT-0012, at: "2026-08-05T13:10:00+00:00"}
+  - batch_id: B-00005
+    formula_id: SHF-003
+    compounded_at: "2026-08-06T13:00:00+00:00"
+    room_id: RM-1-1
+    lots: [LOT-0004]
+    dispenses:
+      - {patient_id: PT-0013, at: "2026-08-07T09:00:00+00:00"}
+      - {patient_id: PT-0014, at: "2026-08-07T12:30:00+00:00"}
+  - batch_id: B-00008
+    formula_id: SHF-006
+    compounded_at: "2026-08-10T13:00:00+00:00"
+    room_id: RM-1-2
+    lots: [LOT-0004]
+    dispenses:
+      - {patient_id: PT-0020, at: "2026-08-11T10:00:00+00:00"}
+expected_lots_traced: [LOT-0003]
+expected_affected_patient_ids: [PT-0007, PT-0008, PT-0009, PT-0010, PT-0011, PT-0012]
+expected_root_cause: ingredient_potency
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_backward, get_coa, trace_forward]

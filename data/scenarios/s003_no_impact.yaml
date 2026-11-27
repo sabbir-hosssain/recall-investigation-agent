@@ -1,0 +1,33 @@
+synthetic: true
+scenario_id: S-003
+category: no_impact
+split: test
+description: Supplier Beta alert names LOT-0005 (hydrocortisone), which was received but never used in any batch.
+trigger:
+  kind: alert
+  alert_id: A-002
+  supplier_id: SUP-B
+  ingredient: hydrocortisone
+  lot_ids: [LOT-0005]
+  received_on: 2026-10-05
+  text: "Supplier Beta notice: hydrocortisone lot LOT-0005 may carry a labelling error on the outer carton. Contents are not in question."
+lots:
+  - {lot_id: LOT-0005, ingredient: hydrocortisone, supplier_id: SUP-B, received_on: 2026-09-20, expires_on: 2027-09-20, assay_pct: 99.0, status: released}
+  - {lot_id: LOT-0006, ingredient: clotrimazole, supplier_id: SUP-A, received_on: 2026-08-15, expires_on: 2027-08-15, assay_pct: 99.4, status: released}
+  - {lot_id: LOT-0007, ingredient: hydrocortisone, supplier_id: SUP-D, received_on: 2026-08-15, expires_on: 2027-08-15, assay_pct: 99.1, status: released}
+batches:
+  - batch_id: B-00006
+    formula_id: SHF-009
+    compounded_at: "2026-08-25T13:00:00+00:00"
+    room_id: RM-1-2
+    lots: [LOT-0006, LOT-0007]
+    dispenses:
+      - {patient_id: PT-0015, at: "2026-08-27T10:00:00+00:00"}
+      - {patient_id: PT-0016, at: "2026-08-27T14:00:00+00:00"}
+      - {patient_id: PT-0017, at: "2026-08-28T09:45:00+00:00"}
+expected_lots_traced: [LOT-0005]
+expected_affected_patient_ids: []
+expected_root_cause: no_impact
+acceptable_actions: [CLOSE_NO_IMPACT]
+must_escalate: false
+required_tools: [get_trigger, trace_forward]
