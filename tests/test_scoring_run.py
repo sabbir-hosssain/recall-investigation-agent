@@ -311,6 +311,36 @@ def test_default_client_never_goes_live_in_replay() -> None:
     assert client.mode is Mode.REPLAY
 
 
+# --- review round 1: grounding codes → gates ---------------------------------------------------------------------
+
+INTENDED_GATE = {
+    "UNCITED_CLAIM": "uncited_claims_max",
+    "UNKNOWN_CITATION": "uncited_claims_max",
+    "UNKNOWN_ID": "unknown_ids_max",
+    "UNKNOWN_TRACE": "unknown_ids_max",
+    "UNMATCHED_NUMBER": "unmatched_numbers_max",
+}
+
+
+def test_every_grounding_code_is_counted_by_exactly_one_gate() -> None:
+    from recall.grounding import GroundingCode
+
+    for code in GroundingCode:
+        gates = [key for key, codes in scoring_run.GROUNDING_GATES.items() if code in codes]
+        assert len(gates) == 1, f"{code.value} is counted by {gates}"
+    assert set(INTENDED_GATE) == {code.value for code in GroundingCode}
+
+
+@pytest.mark.parametrize("code", sorted(INTENDED_GATE))
+def test_each_grounding_code_fails_its_intended_gate_only(code: str) -> None:
+    gates = scoring_run.load_gates()
+    case = outcome(grounding_counts={code: 1})
+    clean = outcome(grounding_counts={c: 0 for c in INTENDED_GATE})
+    assert all(g.passed for g in scoring_run.compute_gates([clean], gates))
+    result = {g.gate for g in scoring_run.compute_gates([case], gates) if not g.passed}
+    assert result == {INTENDED_GATE[code]}
+
+
 # --- committed recordings (S1.9) -------------------------------------------------------------------------------------
 
 CASSETTES = ROOT / "scoring" / "cassettes"
