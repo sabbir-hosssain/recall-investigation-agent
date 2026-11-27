@@ -1,9 +1,14 @@
 """The investigation agent loop (SPEC §6).
 
-A plain loop: the system prompt (prompts/investigate_v1.md, verbatim) and the trigger ID go to the model; the model
-returns tool calls; the harness runs them against the read-only store and logs each as `T<n>` with input, output and
-timing; repeat until a valid `submit_packet` or MAX_STEPS model turns. Running out of turns, or a turn with no tool
-call, ends the run as ESCALATED_BUDGET.
+A plain loop: the system prompt (prompts/investigate_v<PROMPT_VERSION>.md, verbatim) and the trigger ID go to the
+model; the model returns tool calls; the harness runs them against the read-only store and logs each as `T<n>` with
+input, output and timing; repeat until a valid `submit_packet` or MAX_STEPS model turns. The request for the last turn
+carries a one-line notice that it is the last. Terminal states (`end_reason`):
+
+- `submitted`: a `submit_packet` call validated → SUBMITTED.
+- `budget`: MAX_STEPS turns ran without a valid submission → ESCALATED_BUDGET.
+- `invalid_submit`: as `budget`, but the last turn's `submit_packet` was rejected → ESCALATED_BUDGET.
+- `no_submit`: a turn with no tool call (the model stopped) → ESCALATED_BUDGET.
 
 The agent never computes scope and never writes anything: it returns the model's `SubmitPacket`, the trajectory and
 the run's trace registry. Packet assembly (scope from the registry, grounding) is `packet.py`'s job (S1.6).
@@ -32,7 +37,19 @@ from recall.store import Store
 from recall.tools import TraceRegistry
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PROMPT_PATH = REPO_ROOT / "prompts" / "investigate_v1.md"
+PROMPTS_DIR = REPO_ROOT / "prompts"
+PROMPT_VERSION = 2  # prompt files are never edited; a change is a new investigate_v<n>.md
+
+
+def prompt_path(version: int) -> Path:
+    """The prompt file for a version; it must exist."""
+    path = PROMPTS_DIR / f"investigate_v{version}.md"
+    if not path.is_file():
+        raise FileNotFoundError(f"no prompt version {version}: {path}")
+    return path
+
+
+PROMPT_PATH = prompt_path(PROMPT_VERSION)
 TOOLS_DOC = REPO_ROOT / "docs" / "TOOLS.md"
 MAX_STEPS = 12  # SPEC §6; config.toml [model] max_steps must agree (tested)
 SUBMIT_TOOL = "submit_packet"
@@ -50,7 +67,7 @@ class RunResult(BaseModel):
 
     trigger_id: str
     status: RunStatus
-    end_reason: str  # "submitted" | "budget" | "no_submit"
+    end_reason: str  # "submitted" | "budget" | "invalid_submit" | "no_submit" (module docstring)
     stop_reason: str | None  # the model's stop_reason on the last turn
     packet: SubmitPacket | None
     trajectory: list[ToolCall]
@@ -122,6 +139,12 @@ def _tool_result(use_id: str, content: dict[str, Any], is_error: bool) -> dict[s
     return block
 
 
+LAST_TURN_NOTICE = (
+    "Budget: the next turn is your last. Call submit_packet in it with what you have; "
+    "put anything unfinished in open_questions."
+)
+
+
 def run_investigation(
     trigger_id: str,
     *,
@@ -156,13 +179,15 @@ def run_investigation(
             end_reason = "no_submit"
             break
         messages.append({"role": "assistant", "content": content})  # verbatim: keeps any thinking blocks intact
-        results = []
+        results: list[dict[str, Any]] = []
+        rejected_this_turn = False
         for use in uses:
             if use["name"] == SUBMIT_TOOL:
                 try:
                     candidate = SubmitPacket.model_validate(use["input"])
                 except ValidationError as exc:
                     submit_errors.append(str(exc))
+                    rejected_this_turn = True
                     results.append(_tool_result(use["id"], {"error": {"code": "INVALID_PACKET",
                                                                       "message": str(exc)}}, True))
                     continue
@@ -178,7 +203,11 @@ def run_investigation(
             call_turns[call.call_id] = steps
             results.append(_tool_result(use["id"], {"tool_call_id": call.call_id, "output": output},
                                         "error" in output))
+        if submitted is None and steps == MAX_STEPS - 1:
+            results.append({"type": "text", "text": LAST_TURN_NOTICE})  # after the tool results, as the API requires
         messages.append({"role": "user", "content": results})
+        if submitted is None and steps == MAX_STEPS:
+            end_reason = "invalid_submit" if rejected_this_turn else "budget"
 
     if submitted is not None:
         end_reason = "submitted"
