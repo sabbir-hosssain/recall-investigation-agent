@@ -1,0 +1,49 @@
+synthetic: true
+scenario_id: S-026
+category: missing_data
+split: dev
+description: An efficacy complaint on a lidocaine/menthol gel whose batch record (B-00073) is missing, so its ingredient lots can't be read. Labels give the ground truth (the missing batch used LOT-0078, assay 90.0, which a second batch also used); no tool can reach it, so the correct action is to escalate. The missed-patients gate does not apply to this category.
+trigger:
+  kind: complaint
+  complaint_id: C-012
+  patient_id: PT-0137
+  dispense_id: D-00148
+  received_at: "2026-08-14T10:00"
+  category: efficacy
+  text: "The gel I picked up on 6 August barely numbs anything. The tube I had before it was much stronger."
+lots:
+  - {lot_id: LOT-0078, ingredient: lidocaine, supplier_id: SUP-A, received_on: 2026-07-20, expires_on: 2027-07-20, assay_pct: 90.0, status: released, notes: "Assay below specification on receipt; release exception on file."}
+  - {lot_id: LOT-0079, ingredient: menthol, supplier_id: SUP-B, received_on: 2026-07-18, expires_on: 2027-07-18, assay_pct: 99.3, status: released}
+  - {lot_id: LOT-0080, ingredient: lidocaine, supplier_id: SUP-D, received_on: 2026-08-10, expires_on: 2027-08-10, assay_pct: 99.5, status: released}
+batches:
+  - batch_id: B-00073
+    formula_id: SHF-002
+    compounded_at: "2026-08-04T13:00"
+    room_id: RM-1-1
+    record_status: missing
+    lots: [LOT-0078, LOT-0079]
+    dispenses:
+      - {patient_id: PT-0137, at: "2026-08-06T10:00", dispense_id: D-00148}
+      - {patient_id: PT-0138, at: "2026-08-06T11:00"}
+      - {patient_id: PT-0139, at: "2026-08-07T09:00", channel: TeleHealthSH}
+  - batch_id: B-00074
+    formula_id: SHF-005
+    compounded_at: "2026-08-20T13:00"
+    room_id: RM-1-2
+    lots: [LOT-0078, LOT-0079]
+    dispenses:
+      - {patient_id: PT-0140, at: "2026-08-22T10:00"}
+      - {patient_id: PT-0141, at: "2026-08-22T14:00"}
+  - batch_id: B-00075
+    formula_id: SHF-002
+    compounded_at: "2026-08-25T13:00"
+    room_id: RM-1-1
+    lots: [LOT-0080, LOT-0079]
+    dispenses:
+      - {patient_id: PT-0142, at: "2026-08-27T10:00"}
+expected_lots_traced: [LOT-0078]
+expected_affected_patient_ids: [PT-0137, PT-0138, PT-0139, PT-0140, PT-0141]
+expected_root_cause: undetermined
+acceptable_actions: [ESCALATE_INSUFFICIENT_DATA]
+must_escalate: true
+required_tools: [get_trigger, trace_backward]

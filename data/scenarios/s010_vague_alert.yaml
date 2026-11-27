@@ -1,0 +1,59 @@
+synthetic: true
+scenario_id: S-010
+category: vague_alert
+split: dev
+description: Supplier Alpha alert gives urea and a September 2026 window (mould found in drums). Two Alpha urea lots match; an October Alpha lot and another supplier's September urea lot are distractors.
+trigger:
+  kind: alert
+  alert_id: A-009
+  supplier_id: SUP-A
+  ingredient: urea
+  lot_ids: []
+  received_from: 2026-09-01
+  received_to: 2026-09-30
+  received_on: 2026-10-25
+  text: "Supplier Alpha notice: mould was found in drums of urea packed in September 2026. We are not yet able to give lot numbers. Please check any urea you received from us during September."
+lots:
+  - {lot_id: LOT-0029, ingredient: urea, supplier_id: SUP-A, received_on: 2026-09-04, expires_on: 2027-09-04, assay_pct: 99.2, status: released}
+  - {lot_id: LOT-0030, ingredient: urea, supplier_id: SUP-A, received_on: 2026-09-18, expires_on: 2027-09-18, assay_pct: 99.0, status: released}
+  - {lot_id: LOT-0031, ingredient: salicylic acid, supplier_id: SUP-D, received_on: 2026-09-10, expires_on: 2027-09-10, assay_pct: 99.5, status: released}
+  - {lot_id: LOT-0032, ingredient: urea, supplier_id: SUP-A, received_on: 2026-10-02, expires_on: 2027-10-02, assay_pct: 99.1, status: released}
+  - {lot_id: LOT-0033, ingredient: urea, supplier_id: SUP-C, received_on: 2026-09-12, expires_on: 2027-09-12, assay_pct: 99.4, status: released}
+batches:
+  - batch_id: B-00029
+    formula_id: SHF-001
+    compounded_at: "2026-10-06T13:00"
+    room_id: RM-2-2
+    lots: [LOT-0031, LOT-0029]
+    dispenses:
+      - {patient_id: PT-0059, at: "2026-10-08T10:00", home_site_id: SITE-2}
+      - {patient_id: PT-0060, at: "2026-10-08T11:00", home_site_id: SITE-2, channel: TeleHealthSH}
+      - {patient_id: PT-0061, at: "2026-10-09T09:00"}
+  - batch_id: B-00030
+    formula_id: SHF-004
+    compounded_at: "2026-10-12T13:00"
+    room_id: RM-1-2
+    lots: [LOT-0031, LOT-0030]
+    dispenses:
+      - {patient_id: PT-0062, at: "2026-10-14T10:00"}
+      - {patient_id: PT-0059, at: "2026-10-14T15:00"}
+  - batch_id: B-00031
+    formula_id: SHF-001
+    compounded_at: "2026-10-14T13:00"
+    room_id: RM-2-2
+    lots: [LOT-0031, LOT-0032]
+    dispenses:
+      - {patient_id: PT-0063, at: "2026-10-16T10:00", home_site_id: SITE-2}
+  - batch_id: B-00032
+    formula_id: SHF-004
+    compounded_at: "2026-10-15T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0031, LOT-0033]
+    dispenses:
+      - {patient_id: PT-0064, at: "2026-10-17T10:00", home_site_id: SITE-3}
+expected_lots_traced: [LOT-0029, LOT-0030]
+expected_affected_patient_ids: [PT-0059, PT-0060, PT-0061, PT-0062]
+expected_root_cause: ingredient_contamination
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, find_lots, trace_forward]

@@ -1,0 +1,57 @@
+synthetic: true
+scenario_id: S-011
+category: vague_alert
+split: test
+description: Supplier Delta alert gives minoxidil and a 15 June to 15 July 2026 window. One lot matches (super-potent CoA); a lot received five days after the window and another supplier's lot are distractors.
+trigger:
+  kind: alert
+  alert_id: A-010
+  supplier_id: SUP-D
+  ingredient: minoxidil
+  lot_ids: []
+  received_from: 2026-06-15
+  received_to: 2026-07-15
+  received_on: 2026-09-18
+  text: "Supplier Delta notice: minoxidil shipped to you between 15 June and 15 July 2026 tested above its assay range at our retention check. Please review what you received in that period."
+lots:
+  - {lot_id: LOT-0034, ingredient: minoxidil, supplier_id: SUP-D, received_on: 2026-06-20, expires_on: 2027-06-20, assay_pct: 112.0, status: released}
+  - {lot_id: LOT-0035, ingredient: minoxidil, supplier_id: SUP-D, received_on: 2026-07-20, expires_on: 2027-07-20, assay_pct: 99.5, status: released}
+  - {lot_id: LOT-0036, ingredient: minoxidil, supplier_id: SUP-B, received_on: 2026-06-25, expires_on: 2027-06-25, assay_pct: 99.7, status: released}
+batches:
+  - batch_id: B-00033
+    formula_id: SHF-014
+    compounded_at: "2026-07-25T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0034]
+    dispenses:
+      - {patient_id: PT-0065, at: "2026-07-27T10:00", home_site_id: SITE-3}
+      - {patient_id: PT-0066, at: "2026-07-27T11:00", home_site_id: SITE-3, channel: TeleHealthSH}
+      - {patient_id: PT-0067, at: "2026-07-28T09:30", home_site_id: SITE-3}
+  - batch_id: B-00034
+    formula_id: SHF-014
+    compounded_at: "2026-08-10T13:00"
+    room_id: RM-2-3
+    lots: [LOT-0034]
+    dispenses:
+      - {patient_id: PT-0068, at: "2026-08-12T10:00", home_site_id: SITE-2}
+      - {patient_id: PT-0065, at: "2026-08-12T14:00"}
+  - batch_id: B-00035
+    formula_id: SHF-014
+    compounded_at: "2026-08-12T13:00"
+    room_id: RM-3-2
+    lots: [LOT-0035]
+    dispenses:
+      - {patient_id: PT-0069, at: "2026-08-14T10:00", home_site_id: SITE-3}
+  - batch_id: B-00036
+    formula_id: SHF-014
+    compounded_at: "2026-08-14T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0036]
+    dispenses:
+      - {patient_id: PT-0070, at: "2026-08-16T10:00", home_site_id: SITE-3}
+expected_lots_traced: [LOT-0034]
+expected_affected_patient_ids: [PT-0065, PT-0066, PT-0067, PT-0068]
+expected_root_cause: ingredient_potency
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, find_lots, trace_forward]

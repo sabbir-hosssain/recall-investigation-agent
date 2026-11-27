@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import random
 import tomllib
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -56,7 +56,9 @@ def _load_specs(scen_dir: Path) -> list[dict[str, Any]]:
 
 
 def _ts(value: str | datetime) -> datetime:
-    return value if isinstance(value, datetime) else datetime.fromisoformat(value)
+    """Spec timestamps may omit the zone (then UTC)."""
+    ts = value if isinstance(value, datetime) else datetime.fromisoformat(value)
+    return ts if ts.tzinfo else ts.replace(tzinfo=UTC)
 
 
 def _patient_no(pid: str) -> int:
@@ -77,17 +79,18 @@ def build_records(specs: list[dict[str, Any]], seed: int) -> dict[str, list[Any]
             lots[lot["lot_id"]] = IngredientLot(
                 lot_id=lot["lot_id"], ingredient=lot["ingredient"], supplier_id=lot["supplier_id"],
                 received_on=lot["received_on"], expires_on=lot["expires_on"],
-                coa=CoA(assay_pct=lot["assay_pct"], identity_pass=True, notes=lot.get("notes", "")),
+                coa=CoA(assay_pct=lot["assay_pct"], identity_pass=lot.get("identity_pass", True), notes=lot.get("notes", "")),
                 status=lot["status"],
             )
         for b in spec["batches"]:
             op, ver = rng.sample(range(1, 6), 2)
+            op = int(b["operator_id"].split("-")[1]) if "operator_id" in b else op
             batches[b["batch_id"]] = Batch(
                 batch_id=b["batch_id"], site_id=f"SITE-{b['room_id'].split('-')[1]}", room_id=b["room_id"], formula_id=b["formula_id"],
                 formula_version="1.0", compounded_at=_ts(b["compounded_at"]), operator_id=f"OP-{op:02d}",
                 verifier_id=f"OP-{ver:02d}", equipment_ids=[f"EQ-{rng.randint(1, 4):03d}"],
                 ingredient_lot_ids=b["lots"], quantity_made=float(rng.choice([120, 240, 480])),
-                record_status=RecordStatus.COMPLETE,
+                record_status=RecordStatus(b.get("record_status", "complete")), deviations=b.get("deviations", []),
             )
             for d in b["dispenses"]:
                 n = len(dispenses) + 1
@@ -97,9 +100,13 @@ def build_records(specs: list[dict[str, Any]], seed: int) -> dict[str, list[Any]
                 pid = d["patient_id"]
                 if pid not in patients:
                     k = _patient_no(pid)
+                    drawn = rng.choice(list(Channel))  # always drawn, so an explicit channel doesn't shift the stream
+                    home = d.get("home_site_id", SITE_ID)
+                    suffix = f"-{k:03d}" if k >= len(FIRST) else ""  # first/last pairs repeat every 20 patients
                     patients[pid] = Patient(
-                        patient_id=pid, name=f"{FIRST[k % len(FIRST)]} {LAST[(k * 7) % len(LAST)]}",
-                        home_site_id=SITE_ID, channel=rng.choice(list(Channel)), state=STATE,
+                        patient_id=pid, name=f"{FIRST[k % len(FIRST)]} {LAST[(k * 7) % len(LAST)]}{suffix}",
+                        home_site_id=home, channel=Channel(d["channel"]) if "channel" in d else drawn,
+                        state=next(st for i, _, st in SITES if i == home),
                     )
                 dispenses.append(Dispense(
                     dispense_id=dispense_id, rx_id=f"RX-{n + 40000:05d}", patient_id=pid, batch_id=b["batch_id"],
@@ -119,6 +126,11 @@ def build_records(specs: list[dict[str, Any]], seed: int) -> dict[str, list[Any]
     _add_filler(random.Random(seed + 1), lots, batches, dispenses, patients, ROOT / "data" / "formulas")
     suppliers = [Supplier(supplier_id=f"SUP-{c}", name=s) for c, s in zip("ABCD", SupplierName, strict=True)]
     readings = _env_readings(rng)
+    for spec in specs:  # excursions (and any other readings) a spec places by hand follow the routine ones
+        for e in spec.get("env_readings", []):
+            readings.append(EnvReading(
+                reading_id=f"ENV-{len(readings) + 1:05d}", room_id=e["room_id"], taken_at=_ts(e["taken_at"]),
+                kind=ReadingKind(e["kind"]), value=float(e["value"]), action_level_exceeded=bool(e["exceeded"])))
     return {
         "sites.jsonl": [Site(site_id=i, name=n, state=st) for i, n, st in SITES],
         "rooms.jsonl": [Room(room_id=r, site_id=i) for i, rs in ROOMS.items() for r in rs],

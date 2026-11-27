@@ -1,0 +1,37 @@
+synthetic: true
+scenario_id: S-022
+category: no_impact
+split: dev
+description: Supplier Beta alert about transit storage of LOT-0064 (spironolactone). The lot went into one batch that was discarded at final check and never dispensed, so no patient was reached.
+trigger:
+  kind: alert
+  alert_id: A-013
+  supplier_id: SUP-B
+  ingredient: spironolactone
+  lot_ids: [LOT-0064]
+  received_on: 2026-10-20
+  text: "Supplier Beta notice: spironolactone lot LOT-0064 may have been held above the labelled storage temperature for part of its transit. We recommend you do not use it."
+lots:
+  - {lot_id: LOT-0064, ingredient: spironolactone, supplier_id: SUP-B, received_on: 2026-09-30, expires_on: 2027-09-30, assay_pct: 99.0, status: quarantined, notes: "Supplier notice on transit storage."}
+  - {lot_id: LOT-0065, ingredient: spironolactone, supplier_id: SUP-A, received_on: 2026-10-01, expires_on: 2027-10-01, assay_pct: 99.4, status: released}
+batches:
+  - batch_id: B-00062
+    formula_id: SHF-013
+    compounded_at: "2026-10-10T13:00"
+    room_id: RM-1-1
+    deviations: ["Batch discarded at final check: fill weight out of range. No units dispensed."]
+    lots: [LOT-0064]
+    dispenses: []
+  - batch_id: B-00063
+    formula_id: SHF-013
+    compounded_at: "2026-10-12T13:00"
+    room_id: RM-1-1
+    lots: [LOT-0065]
+    dispenses:
+      - {patient_id: PT-0119, at: "2026-10-14T10:00"}
+expected_lots_traced: [LOT-0064]
+expected_affected_patient_ids: []
+expected_root_cause: no_impact
+acceptable_actions: [CLOSE_NO_IMPACT]
+must_escalate: false
+required_tools: [get_trigger, trace_forward]

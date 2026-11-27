@@ -1,0 +1,49 @@
+synthetic: true
+scenario_id: S-025
+category: multi_lot
+split: test
+description: A "not working" complaint on a hydrocortisone/clotrimazole cream. The batch used two lots, hydrocortisone LOT-0074 (assay 87.5) and clotrimazole LOT-0075 (assay 88.0), both out of range, so either could explain it. Both are traced.
+trigger:
+  kind: complaint
+  complaint_id: C-011
+  patient_id: PT-0131
+  dispense_id: D-00142
+  received_at: "2026-10-22T09:30"
+  category: efficacy
+  text: "This cream has done nothing for my rash or the itching after ten days. I have used it exactly as directed."
+lots:
+  - {lot_id: LOT-0074, ingredient: hydrocortisone, supplier_id: SUP-D, received_on: 2026-09-20, expires_on: 2027-09-20, assay_pct: 87.5, status: released, notes: "Assay below specification on receipt; release exception on file."}
+  - {lot_id: LOT-0075, ingredient: clotrimazole, supplier_id: SUP-B, received_on: 2026-09-22, expires_on: 2027-09-22, assay_pct: 88.0, status: released, notes: "Assay below specification on receipt; release exception on file."}
+  - {lot_id: LOT-0076, ingredient: clotrimazole, supplier_id: SUP-A, received_on: 2026-10-01, expires_on: 2027-10-01, assay_pct: 99.4, status: released}
+  - {lot_id: LOT-0077, ingredient: hydrocortisone, supplier_id: SUP-A, received_on: 2026-10-01, expires_on: 2027-10-01, assay_pct: 99.1, status: released}
+batches:
+  - batch_id: B-00070
+    formula_id: SHF-009
+    compounded_at: "2026-10-02T13:00"
+    room_id: RM-3-2
+    lots: [LOT-0074, LOT-0075]
+    dispenses:
+      - {patient_id: PT-0131, at: "2026-10-04T10:00", dispense_id: D-00142, home_site_id: SITE-3}
+      - {patient_id: PT-0132, at: "2026-10-04T11:00", home_site_id: SITE-3}
+      - {patient_id: PT-0133, at: "2026-10-05T09:00", channel: TeleHealthSH}
+  - batch_id: B-00071
+    formula_id: SHF-010
+    compounded_at: "2026-10-12T13:00"
+    room_id: RM-1-2
+    lots: [LOT-0074, LOT-0076]
+    dispenses:
+      - {patient_id: PT-0134, at: "2026-10-14T10:00"}
+  - batch_id: B-00072
+    formula_id: SHF-009
+    compounded_at: "2026-10-18T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0077, LOT-0075]
+    dispenses:
+      - {patient_id: PT-0135, at: "2026-10-20T10:00", home_site_id: SITE-3}
+      - {patient_id: PT-0136, at: "2026-10-20T13:00", home_site_id: SITE-3}
+expected_lots_traced: [LOT-0074, LOT-0075]
+expected_affected_patient_ids: [PT-0131, PT-0132, PT-0133, PT-0134, PT-0135, PT-0136]
+expected_root_cause: ingredient_potency
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_backward, get_coa, trace_forward]

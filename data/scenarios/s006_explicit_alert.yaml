@@ -1,0 +1,48 @@
+synthetic: true
+scenario_id: S-006
+category: explicit_alert
+split: test
+description: Supplier Alpha alert names LOT-0015 (omeprazole), super-potent on its CoA. Two batches at different sites used it; another omeprazole lot is a distractor.
+trigger:
+  kind: alert
+  alert_id: A-005
+  supplier_id: SUP-A
+  ingredient: omeprazole
+  lot_ids: [LOT-0015]
+  received_on: 2026-10-12
+  text: "Supplier Alpha notice: omeprazole lot LOT-0015 re-tested above its assay specification. Please identify product made from it and review dosing."
+lots:
+  - {lot_id: LOT-0015, ingredient: omeprazole, supplier_id: SUP-A, received_on: 2026-08-18, expires_on: 2027-08-18, assay_pct: 108.0, status: quarantined, notes: "Re-test above specification per supplier notice."}
+  - {lot_id: LOT-0016, ingredient: omeprazole, supplier_id: SUP-C, received_on: 2026-08-25, expires_on: 2027-08-25, assay_pct: 99.9, status: released}
+batches:
+  - batch_id: B-00015
+    formula_id: SHF-011
+    compounded_at: "2026-09-02T13:00"
+    room_id: RM-1-1
+    lots: [LOT-0015]
+    dispenses:
+      - {patient_id: PT-0034, at: "2026-09-04T10:00"}
+      - {patient_id: PT-0035, at: "2026-09-04T11:10"}
+      - {patient_id: PT-0036, at: "2026-09-04T14:00", channel: TeleHealthSH}
+      - {patient_id: PT-0037, at: "2026-09-05T09:30"}
+  - batch_id: B-00016
+    formula_id: SHF-011
+    compounded_at: "2026-09-16T13:00"
+    room_id: RM-2-3
+    lots: [LOT-0015]
+    dispenses:
+      - {patient_id: PT-0038, at: "2026-09-18T10:00", home_site_id: SITE-2}
+      - {patient_id: PT-0034, at: "2026-09-18T15:00"}
+  - batch_id: B-00017
+    formula_id: SHF-011
+    compounded_at: "2026-09-10T13:00"
+    room_id: RM-1-2
+    lots: [LOT-0016]
+    dispenses:
+      - {patient_id: PT-0039, at: "2026-09-12T10:00"}
+expected_lots_traced: [LOT-0015]
+expected_affected_patient_ids: [PT-0034, PT-0035, PT-0036, PT-0037, PT-0038]
+expected_root_cause: ingredient_potency
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_forward]
