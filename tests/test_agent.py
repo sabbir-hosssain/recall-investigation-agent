@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 
 from recall import agent, tools
+from recall import packet as packet_module
 from recall.adapters.anthropic_client import Mode, ModelClient, ModelConfig
 from recall.adapters.cassette import MissingRecordingError
 from recall.agent import MAX_STEPS, RunStatus, run_investigation
@@ -223,10 +224,14 @@ def test_trajectory_logs_input_output_and_timing(store: Store) -> None:
 
 
 def test_trajectory_entries_have_exactly_the_packet_tool_call_fields(store: Store) -> None:
-    """S1.6's packet.ToolCall (extra=forbid): call_id, tool, input, output, elapsed_ms. Nothing more, nothing less."""
+    """Entries are S1.6's packet.ToolCall (extra=forbid), so packet assembly consumes them unchanged."""
     result = run_investigation("C-001", client=ScriptedClient(happy_script()), store=store)
+    assert set(packet_module.ToolCall.model_fields) == {"call_id", "tool", "input", "output", "elapsed_ms"}
+    for call in result.trajectory:
+        assert type(call) is packet_module.ToolCall
     for entry in result.model_dump(mode="json")["trajectory"]:
-        assert set(entry) == {"call_id", "tool", "input", "output", "elapsed_ms"}
+        assert set(entry) == set(packet_module.ToolCall.model_fields)
+        assert packet_module.ToolCall.model_validate(entry).call_id == entry["call_id"]
 
 
 def test_run_does_not_change_the_store(store: Store) -> None:

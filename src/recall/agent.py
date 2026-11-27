@@ -26,6 +26,7 @@ from recall import tools
 from recall.adapters.anthropic_client import strict_tools
 from recall.adapters.cassette import canonical_json, sha256_hex
 from recall.adapters.cassette import tools_schema_hash as _hash_tools
+from recall.packet import ToolCall  # the trajectory entry packet assembly consumes (S1.6)
 from recall.schema import SubmitPacket
 from recall.store import Store
 from recall.tools import TraceRegistry
@@ -40,22 +41,6 @@ SUBMIT_TOOL = "submit_packet"
 class RunStatus(StrEnum):
     SUBMITTED = "SUBMITTED"
     ESCALATED_BUDGET = "ESCALATED_BUDGET"
-
-
-class ToolCall(BaseModel):
-    """One logged tool call. `call_id` (T1, T2, …) is what a packet cites.
-
-    Exactly the fields of `recall.packet.ToolCall` (S1.6, PR #35), so packet assembly consumes entries unchanged.
-    Switch to importing that class once it is on main.
-    """
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    call_id: str
-    tool: str
-    input: dict[str, Any]
-    output: Any
-    elapsed_ms: float | None = None
 
 
 class RunResult(BaseModel):
