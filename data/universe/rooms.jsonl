@@ -1,2 +1,7 @@
 {"kind": "nonsterile_compounding", "room_id": "RM-1-1", "site_id": "SITE-1", "synthetic": true}
 {"kind": "nonsterile_compounding", "room_id": "RM-1-2", "site_id": "SITE-1", "synthetic": true}
+{"kind": "nonsterile_compounding", "room_id": "RM-2-1", "site_id": "SITE-2", "synthetic": true}
+{"kind": "nonsterile_compounding", "room_id": "RM-2-2", "site_id": "SITE-2", "synthetic": true}
+{"kind": "nonsterile_compounding", "room_id": "RM-2-3", "site_id": "SITE-2", "synthetic": true}
+{"kind": "nonsterile_compounding", "room_id": "RM-3-1", "site_id": "SITE-3", "synthetic": true}
+{"kind": "nonsterile_compounding", "room_id": "RM-3-2", "site_id": "SITE-3", "synthetic": true}
