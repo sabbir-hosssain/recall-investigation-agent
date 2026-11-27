@@ -45,17 +45,19 @@ class RunStatus(StrEnum):
 
 
 class ToolCall(BaseModel):
-    """One logged tool call. `call_id` (T1, T2, …) is what a packet cites."""
+    """One logged tool call. `call_id` (T1, T2, …) is what a packet cites.
 
-    model_config = ConfigDict(frozen=True)
+    Exactly the fields of `recall.packet.ToolCall` (S1.6, PR #35), so packet assembly consumes entries unchanged.
+    Switch to importing that class once it is on main.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     call_id: str
-    step: int
     tool: str
-    tool_use_id: str
     input: dict[str, Any]
-    output: dict[str, Any]
-    duration_ms: float
+    output: Any
+    elapsed_ms: float | None = None
 
 
 class RunResult(BaseModel):
@@ -69,6 +71,7 @@ class RunResult(BaseModel):
     stop_reason: str | None  # the model's stop_reason on the last turn
     packet: SubmitPacket | None
     trajectory: list[ToolCall]
+    call_turns: dict[str, int]  # call_id → the model turn (1..MAX_STEPS) that requested it
     submit_errors: list[str]
     steps: int
     usage: dict[str, int]
@@ -179,6 +182,7 @@ def run_investigation(
     runner = ToolRunner(store, registry, {t["name"] for t in tool_defs})
     messages: list[dict[str, Any]] = [{"role": "user", "content": f"Trigger ID: {trigger_id}"}]
     trajectory: list[ToolCall] = []
+    call_turns: dict[str, int] = {}
     submit_errors: list[str] = []
     usage = {"input_tokens": 0, "output_tokens": 0}
     submitted: SubmitPacket | None = None
@@ -213,10 +217,11 @@ def run_investigation(
                 continue
             started = clock()
             output = runner.run(use["name"], use["input"])
-            duration_ms = round((clock() - started) * 1000, 3)
-            call = ToolCall(call_id=f"T{len(trajectory) + 1}", step=steps, tool=use["name"], tool_use_id=use["id"],
-                            input=use["input"], output=output, duration_ms=duration_ms)
+            elapsed_ms = round((clock() - started) * 1000, 3)
+            call = ToolCall(call_id=f"T{len(trajectory) + 1}", tool=use["name"], input=use["input"], output=output,
+                            elapsed_ms=elapsed_ms)
             trajectory.append(call)
+            call_turns[call.call_id] = steps
             results.append(_tool_result(use["id"], {"tool_call_id": call.call_id, "output": output},
                                         "error" in output))
         messages.append({"role": "user", "content": results})
@@ -230,6 +235,7 @@ def run_investigation(
         stop_reason=stop_reason,
         packet=submitted,
         trajectory=trajectory,
+        call_turns=call_turns,
         submit_errors=submit_errors,
         steps=steps,
         usage=usage,

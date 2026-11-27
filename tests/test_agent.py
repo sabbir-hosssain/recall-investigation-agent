@@ -194,10 +194,8 @@ def test_scripted_run_end_to_end(store: Store) -> None:
     assert result.status is RunStatus.SUBMITTED
     assert result.packet == SubmitPacket.model_validate(packet())
     assert result.steps == 2
-    assert [(c.call_id, c.tool, c.step) for c in result.trajectory] == [
-        ("T1", "trace_backward", 1),
-        ("T2", "trace_forward", 1),
-    ]
+    assert [(c.call_id, c.tool) for c in result.trajectory] == [("T1", "trace_backward"), ("T2", "trace_forward")]
+    assert result.call_turns == {"T1": 1, "T2": 1}
     assert result.trajectory[0].output == tools.trace_backward(store, "D-00002")
     assert result.trajectory[1].output == tools.trace_forward(store, TraceRegistry(), ["LOT-0001"])
     assert result.registry.ids() == ["TR-1"]
@@ -218,11 +216,17 @@ def test_trajectory_logs_input_output_and_timing(store: Store) -> None:
     result = run_investigation("C-001", client=ScriptedClient(happy_script()), store=store, clock=lambda: next(ticks))
     first = result.trajectory[0]
     assert first.input == {"dispense_id": "D-00002"}
-    assert first.tool_use_id == "toolu_a"
-    assert first.duration_ms == 1000.0  # one tick of the injected clock per call
+    assert first.elapsed_ms == 1000.0  # one tick of the injected clock per call
     dumped = result.model_dump(mode="json")
     assert "registry" not in dumped
     assert dumped["trajectory"][0]["call_id"] == "T1"
+
+
+def test_trajectory_entries_have_exactly_the_packet_tool_call_fields(store: Store) -> None:
+    """S1.6's packet.ToolCall (extra=forbid): call_id, tool, input, output, elapsed_ms. Nothing more, nothing less."""
+    result = run_investigation("C-001", client=ScriptedClient(happy_script()), store=store)
+    for entry in result.model_dump(mode="json")["trajectory"]:
+        assert set(entry) == {"call_id", "tool", "input", "output", "elapsed_ms"}
 
 
 def test_run_does_not_change_the_store(store: Store) -> None:
@@ -331,7 +335,7 @@ class _FakeSdk:
 def _comparable(result: agent.RunResult) -> dict[str, Any]:
     dumped = result.model_dump(mode="json")
     for call in dumped["trajectory"]:
-        call.pop("duration_ms")
+        call.pop("elapsed_ms")
     return dumped
 
 
