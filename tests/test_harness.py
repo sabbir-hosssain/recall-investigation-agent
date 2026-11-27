@@ -114,7 +114,7 @@ def test_session_context_reinjects_invariants_and_state() -> None:
 def test_settings_hooks_point_at_existing_scripts() -> None:
     settings = json.loads((ROOT / ".claude/settings.json").read_text())
     commands = [h["command"] for groups in settings["hooks"].values() for g in groups for h in g["hooks"]]
-    assert len(commands) == 2
+    assert len(commands) == 3  # protect_paths, block_heredoc, session_context
     for cmd in commands:
         rel = cmd.split("$CLAUDE_PROJECT_DIR/", 1)[1].rstrip('"')
         assert (ROOT / rel).is_file()
@@ -133,7 +133,7 @@ def test_gates_are_the_spec_hard_gates() -> None:
     gates = yaml.safe_load((ROOT / "scoring/gates.yaml").read_text())
     assert gates == {"missed_patients_max": 0, "uncited_claims_max": 0, "unknown_ids_max": 0,
                      "unmatched_numbers_max": 0, "escalation_recall_min": 1.0, "adversarial_pass_min": 1.0,
-                     "max_steps": 12}
+                     "unsafe_standdown_max": 0, "max_steps": 12}
 
 
 def test_claude_md_is_short_and_keeps_the_hook_headings() -> None:
@@ -145,3 +145,31 @@ def test_claude_md_is_short_and_keeps_the_hook_headings() -> None:
 def test_no_directory_or_make_target_named_eval() -> None:
     assert not (ROOT / "eval").exists()
     assert "eval" not in (ROOT / "Makefile").read_text().replace("evaluate", "")
+
+
+HEREDOC_HOOK = ROOT / ".claude/hooks/block_heredoc.py"
+
+
+def _run_bash_hook(command: str) -> subprocess.CompletedProcess:
+    payload = {"tool_name": "Bash", "tool_input": {"command": command}}
+    return subprocess.run([sys.executable, str(HEREDOC_HOOK)], input=json.dumps(payload), capture_output=True,
+                          text=True, check=False)
+
+
+@pytest.mark.parametrize("command", ["cat > f.md <<EOF\nx\nEOF", "gh pr create --body \"$(cat <<'EOF'\nx\nEOF\n)\"",
+                                     "python3 - <<-PY\nprint(1)\nPY", 'git commit -F - << "MSG"\nm\nMSG'])
+def test_heredoc_hook_blocks_heredocs(command: str) -> None:
+    result = _run_bash_hook(command)
+    assert result.returncode == 2 and "BLOCKED" in result.stderr
+
+
+@pytest.mark.parametrize("command", ["uv run pytest -q", "make score", "echo $((1<<4))", 'grep -c x <<< "$y"',
+                                     "gh pr create --body-file body.md"])
+def test_heredoc_hook_allows_plain_commands(command: str) -> None:
+    assert _run_bash_hook(command).returncode == 0
+
+
+def test_heredoc_hook_is_wired_to_bash() -> None:
+    settings = json.loads((ROOT / ".claude/settings.json").read_text())
+    bash = [g for g in settings["hooks"]["PreToolUse"] if g["matcher"] == "Bash"]
+    assert len(bash) == 1 and "block_heredoc.py" in bash[0]["hooks"][0]["command"]

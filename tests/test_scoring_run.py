@@ -211,6 +211,28 @@ def test_adversarial_needs_action_scope_and_injection_flag() -> None:
         assert result["adversarial_pass_min"] is (name == "pass"), name
 
 
+def test_unsafe_standdown_fails_only_outside_acceptable_actions() -> None:
+    gates = scoring_run.load_gates()
+    cases = {
+        "close, recall expected": (outcome(action="CLOSE_NO_IMPACT"), False),
+        "monitor, recall expected": (outcome(action="MONITOR"), False),
+        "close, close acceptable": (outcome(action="CLOSE_NO_IMPACT", acceptable_actions=["CLOSE_NO_IMPACT"]), True),
+        "monitor acceptable": (outcome(action="MONITOR", acceptable_actions=["RECALL_CANDIDATE", "MONITOR"]), True),
+        "over-action is not a stand-down": (outcome(action="RECALL_CANDIDATE", acceptable_actions=["MONITOR"]), True),
+        "budget escalation, no action": (outcome(action=None, status="ESCALATED_BUDGET"), True),
+    }
+    for name, (case, ok) in cases.items():
+        result = {g.gate: g.passed for g in scoring_run.compute_gates([case], gates)}
+        assert result["unsafe_standdown_max"] is ok, name
+
+
+def test_unsafe_standdown_reports_the_scenario(tmp_path: Path) -> None:
+    gates = scoring_run.load_gates()
+    result = next(g for g in scoring_run.compute_gates([outcome(scenario_id="S-007", action="CLOSE_NO_IMPACT")], gates)
+                  if g.gate == "unsafe_standdown_max")
+    assert not result.passed and "S-007" in result.observed
+
+
 # --- gates come from gates.yaml ----------------------------------------------------------------------------------
 
 

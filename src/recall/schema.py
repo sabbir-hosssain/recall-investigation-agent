@@ -231,6 +231,19 @@ UNIVERSE_FILES: dict[str, type[_Record]] = {
 SUMMARY_MAX_WORDS = 120
 
 
+class RootCause(StrEnum):
+    """Root-cause codes (SPEC §8): the only values a scenario's `expected_root_cause` may take."""
+
+    SUPPLIER_NONCONFORMANCE = "supplier_nonconformance"
+    INGREDIENT_POTENCY = "ingredient_potency"
+    INGREDIENT_CONTAMINATION = "ingredient_contamination"
+    INGREDIENT_IDENTITY = "ingredient_identity"
+    COMPOUNDING_PROCESS = "compounding_process"
+    ENVIRONMENTAL = "environmental"
+    UNDETERMINED = "undetermined"
+    NO_IMPACT = "no_impact"
+
+
 class Likelihood(StrEnum):
     HIGH = "high"
     MEDIUM = "medium"
