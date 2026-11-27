@@ -6,6 +6,7 @@ Every request is model + max_tokens + system + messages + strict tools + tool_ch
 parameters are ever sent (H11). Ported from compound-intake-demo `src/intake/adapters/anthropic_client.py`.
 """
 
+import json
 import os
 import tomllib
 from enum import StrEnum
@@ -14,7 +15,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from recall.adapters.cassette import Cassette, recording_key, tools_schema_hash
+from recall.adapters.cassette import Cassette, canonical_json, recording_key, sha256_hex, tools_schema_hash
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_PATH = REPO_ROOT / "config.toml"
@@ -84,6 +85,17 @@ def build_request(
     }
 
 
+KEYED_FIELDS = frozenset({"model", "system", "messages", "tools"})
+
+
+def request_settings(request: dict[str, Any]) -> dict[str, Any]:
+    """Every request field not covered by the recording key (model, prompt_hash of system, tools hash, messages).
+
+    Round-tripped through canonical JSON so it compares equal to what a recording reads back from disk.
+    """
+    return json.loads(canonical_json({k: v for k, v in request.items() if k not in KEYED_FIELDS}))
+
+
 def _make_live_client(**sdk_kwargs: Any) -> Any:
     """The only place a network client is built. Imported lazily so REPLAY never touches it."""
     import anthropic
@@ -113,6 +125,10 @@ class ModelClient:
         self.max_retries = max_retries
         self._live: Any = None
 
+    def tools_schema_hash(self, tools: list[dict[str, Any]]) -> str:
+        """The schema hash of `tools` as this client sends them (strict on); the agent records it in the packet."""
+        return tools_schema_hash(strict_tools(tools))
+
     def turn(
         self,
         *,
@@ -121,12 +137,20 @@ class ModelClient:
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
     ) -> dict[str, Any]:
-        """One model turn. `messages` must be plain JSON (dicts), so the recording key is canonical."""
+        """One model turn.
+
+        `prompt_hash` must be the SHA-256 of `system` exactly as sent, so the system text is bound into the key.
+        `messages` must be plain JSON (dicts), so the recording key is canonical; anything else raises TypeError
+        before any call or write.
+        """
+        if sha256_hex(system) != prompt_hash:
+            raise ValueError("prompt_hash is not the SHA-256 of the system text being sent")
         request = build_request(self.config, system, messages, tools)
         schema_hash = tools_schema_hash(request["tools"])
         key = recording_key(self.config.model_id, prompt_hash, schema_hash, messages)
+        settings = request_settings(request)
         if self.mode is Mode.REPLAY:
-            return self.cassette.load(key)
+            return self.cassette.load(key, request_settings=settings)
         response = self._call_live(request)
         if self.mode is Mode.RECORD:
             self.cassette.save(
@@ -134,6 +158,7 @@ class ModelClient:
                 model_id=self.config.model_id,
                 prompt_hash=prompt_hash,
                 tools_schema_hash=schema_hash,
+                request_settings=settings,
                 messages=messages,
                 response=response,
             )
