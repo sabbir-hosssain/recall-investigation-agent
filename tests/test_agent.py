@@ -25,7 +25,8 @@ from recall.tools import TraceRegistry
 
 ROOT = Path(__file__).resolve().parents[1]
 MINI = ROOT / "tests" / "fixtures" / "mini"
-PROMPT = ROOT / "prompts" / "investigate_v1.md"
+PROMPTS = sorted((ROOT / "prompts").glob("investigate_v*.md"), key=lambda p: int(p.stem.rsplit("_v", 1)[1]))
+PROMPT = PROMPTS[-1]  # the loop sends the newest prompt version
 TOOLS_DOC = ROOT / "docs" / "TOOLS.md"
 CONFIG = ModelConfig(model_id="fake-model", max_tokens=1000)
 
@@ -290,6 +291,181 @@ def test_invalid_submit_on_the_last_turn_escalates(store: Store) -> None:
     assert result.packet is None
     assert result.steps == MAX_STEPS
     assert len(result.submit_errors) == 1
+    assert result.end_reason == "invalid_submit"
+
+
+# --- every terminal state (S2.4) ----------------------------------------------------------------------------------
+
+
+def _filler(n: int) -> list[dict[str, Any]]:
+    return [response(tool_use("trace_backward", {"dispense_id": "D-00002"}, f"toolu_f{i}")) for i in range(n)]
+
+
+def _bad_submit(use_id: str) -> dict[str, Any]:
+    return response(tool_use("submit_packet", packet(recommended_action={"action": "NOPE"}), use_id))
+
+
+TERMINAL_CASES = {
+    "submitted": (happy_script(), RunStatus.SUBMITTED, "submitted", 2),
+    "submitted_on_the_last_turn": (
+        _filler(MAX_STEPS - 1) + [response(tool_use("submit_packet", packet(), "toolu_s"))],
+        RunStatus.SUBMITTED, "submitted", MAX_STEPS,
+    ),
+    "step_cap": (_filler(MAX_STEPS), RunStatus.ESCALATED_BUDGET, "budget", MAX_STEPS),
+    "stop_without_submit": (
+        [response({"type": "text", "text": "Done."}, stop="end_turn")], RunStatus.ESCALATED_BUDGET, "no_submit", 1,
+    ),
+    "stop_on_max_tokens_without_tool_use": (
+        [response({"type": "text", "text": "Thinking about"}, stop="max_tokens")],
+        RunStatus.ESCALATED_BUDGET, "no_submit", 1,
+    ),
+    "malformed_submit_then_stop": (
+        [_bad_submit("toolu_x"), response({"type": "text", "text": "Cannot."}, stop="end_turn")],
+        RunStatus.ESCALATED_BUDGET, "no_submit", 2,
+    ),
+    "malformed_submit_until_the_cap": (
+        [_bad_submit(f"toolu_x{i}") for i in range(MAX_STEPS)], RunStatus.ESCALATED_BUDGET, "invalid_submit", MAX_STEPS,
+    ),
+    "malformed_submit_then_valid_retry": (
+        [_bad_submit("toolu_x"), response(tool_use("submit_packet", packet(), "toolu_y"))],
+        RunStatus.SUBMITTED, "submitted", 2,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", list(TERMINAL_CASES))
+def test_every_terminal_state(case: str, store: Store) -> None:
+    script, status, end_reason, steps = TERMINAL_CASES[case]
+    client = ScriptedClient(script)
+    result = run_investigation("C-001", client=client, store=store)
+    assert result.status is status
+    assert result.end_reason == end_reason
+    assert result.steps == steps == len(client.calls)
+    assert (result.packet is not None) is (status is RunStatus.SUBMITTED)
+    assert not client.responses  # the loop consumed exactly the scripted turns
+    assert result.steps <= MAX_STEPS
+
+
+def test_only_the_last_turn_request_carries_the_budget_notice(store: Store) -> None:
+    client = ScriptedClient(_filler(MAX_STEPS))
+    run_investigation("C-001", client=client, store=store)
+    notices = []
+    for call in client.calls:
+        last = call["messages"][-1]
+        texts = [b["text"] for b in last["content"] if isinstance(b, dict) and b.get("type") == "text"]
+        notices.append(texts)
+    assert all(not t for t in notices[:-1])
+    assert len(notices[-1]) == 1 and "submit_packet" in notices[-1][0]
+    last_content = client.calls[-1]["messages"][-1]["content"]
+    assert last_content[-1]["type"] == "text"  # tool results first, then the notice
+    assert all(b["type"] == "tool_result" for b in last_content[:-1])
+
+
+def test_a_run_that_submits_early_never_sees_the_budget_notice(store: Store) -> None:
+    client = ScriptedClient(happy_script())
+    run_investigation("C-001", client=client, store=store)
+    for call in client.calls:
+        for message in call["messages"]:
+            if isinstance(message["content"], list):
+                assert all(b.get("type") != "text" for b in message["content"] if message["role"] == "user")
+
+
+# --- missing batch records ----------------------------------------------------------------------------------------
+
+
+def test_missing_batch_record_reaches_the_model_and_an_escalation_submits_grounded(store: Store) -> None:
+    """B-00003 (dispensed as D-00004) has a missing record in the mini fixture."""
+    escalation = packet(
+        summary="The batch record for the dispensed batch is missing, so the scope cannot be established.",
+        summary_citations=["T1", "T2"],
+        scope_trace_ids=[],
+        hypotheses=[{"statement": "The record for B-00003 is missing; the cause cannot be determined.",
+                     "likelihood": "medium", "root_cause": "undetermined", "evidence": ["T2"],
+                     "counter_evidence": []}],
+        recommended_action={"action": "ESCALATE_INSUFFICIENT_DATA",
+                            "rationale": "B-00003 has no usable record.", "citations": ["T2"]},
+        open_questions=[{"question": "Which lots went into B-00003?", "citations": ["T2"]}],
+    )
+    client = ScriptedClient(
+        [
+            response(tool_use("trace_backward", {"dispense_id": "D-00004"}, "toolu_a")),
+            response(tool_use("get_batch_record", {"batch_id": "B-00003"}, "toolu_b")),
+            response(tool_use("submit_packet", escalation, "toolu_c")),
+        ]
+    )
+    result = run_investigation("C-001", client=client, store=store)
+    assert result.status is RunStatus.SUBMITTED
+    assert result.trajectory[0].output["ingredient_lots"] is None
+    assert result.trajectory[1].output == {"batch_id": "B-00003", "status": "missing"}
+    assembled = packet_module.assemble_packet(
+        result.packet, result.trajectory, result.registry,
+        metadata=packet_module.RunMetadata.model_validate(_metadata(result)),
+    )
+    assert assembled.grounding.passed, assembled.grounding.issues
+    assert assembled.submission.recommended_action.action.value == "ESCALATE_INSUFFICIENT_DATA"
+
+
+def _metadata(result: agent.RunResult) -> dict[str, Any]:
+    return {
+        "model_id": result.model_id,
+        "prompt_sha256": result.prompt_hash,
+        "tools_schema_sha256": result.tools_schema_hash,
+        "universe_version": "mini-fixture",
+        "step_count": result.steps,
+        "input_tokens": result.usage["input_tokens"],
+        "output_tokens": result.usage["output_tokens"],
+    }
+
+
+# --- prompt versions ----------------------------------------------------------------------------------------------
+
+PROMPT_V1_SHA256 = "aac3b41e6dc5213e209ae197b5d91326b40a7201dac4283d839653aa08a496e7"  # as merged in S1.5 (#37)
+
+
+def test_prompt_v1_is_unchanged() -> None:
+    assert hashlib.sha256((ROOT / "prompts" / "investigate_v1.md").read_bytes()).hexdigest() == PROMPT_V1_SHA256
+
+
+def test_prompt_versions_are_contiguous_and_distinct() -> None:
+    versions = [int(p.stem.rsplit("_v", 1)[1]) for p in PROMPTS]
+    assert versions == list(range(1, len(versions) + 1))
+    assert len({p.read_bytes() for p in PROMPTS}) == len(PROMPTS)
+
+
+def test_the_loop_sends_the_newest_prompt_by_default() -> None:
+    assert agent.PROMPT_PATH == PROMPT
+    assert agent.prompt_path(agent.PROMPT_VERSION) == PROMPT
+
+
+def test_unknown_prompt_version_fails_loudly() -> None:
+    with pytest.raises(FileNotFoundError):
+        agent.prompt_path(len(PROMPTS) + 1)
+
+
+@pytest.mark.parametrize("path", PROMPTS, ids=lambda p: p.stem)
+def test_prompts_name_only_real_tools(path: Path) -> None:
+    named = set(re.findall(r"`([a-z]+_[a-z_]+)`", path.read_text(encoding="utf-8")))
+    real = set(_doc_input_schemas())
+    fields = set(SubmitPacket.model_fields) | {"tool_call_id", "trace_id", "untrusted_text", "numeric_claims",
+                                               "counter_evidence", "root_cause"}
+    tool_like = {n for n in named if n not in fields and not n.isupper()}
+    assert tool_like <= real, tool_like - real
+
+
+def test_current_prompt_routes_missing_batch_records_to_escalation() -> None:
+    """AC: a missing batch record leads to an escalation path in the prompt guidance."""
+    text = PROMPT.read_text(encoding="utf-8")
+    missing = [s for s in re.split(r"\n(?=#)", text) if "missing" in s.lower()]
+    assert any("ESCALATE_INSUFFICIENT_DATA" in s and "get_batch_record" in s for s in missing)
+
+
+def test_run_with_an_explicit_prompt_version_sends_that_file(store: Store) -> None:
+    v1 = agent.prompt_path(1)
+    client = ScriptedClient(happy_script())
+    result = run_investigation("C-001", client=client, store=store, prompt_path=v1)
+    text = v1.read_text(encoding="utf-8")
+    assert all(call["system"] == text for call in client.calls)
+    assert result.prompt_hash == hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 # --- tool errors are outputs ---------------------------------------------------------------------------------------
