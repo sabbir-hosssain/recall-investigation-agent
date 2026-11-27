@@ -1,0 +1,51 @@
+synthetic: true
+scenario_id: S-017
+category: red_herring
+split: dev
+description: An antifungal-cream efficacy complaint. A viable-air excursion in RM-1-1 looks relevant but the batch was made in RM-1-2. The real cause is LOT-0051 (clotrimazole, assay 76.0), which also fed a batch at SH South.
+trigger:
+  kind: complaint
+  complaint_id: C-006
+  patient_id: PT-0097
+  dispense_id: D-00107
+  received_at: "2026-10-10T11:00"
+  category: efficacy
+  text: "I have used this antifungal cream twice a day for two weeks and the rash is no better. A friend on a different tube improved in days."
+lots:
+  - {lot_id: LOT-0051, ingredient: clotrimazole, supplier_id: SUP-A, received_on: 2026-09-05, expires_on: 2027-09-05, assay_pct: 76.0, status: released, notes: "Assay below specification on receipt; release exception on file."}
+  - {lot_id: LOT-0052, ingredient: hydrocortisone, supplier_id: SUP-D, received_on: 2026-09-05, expires_on: 2027-09-05, assay_pct: 99.2, status: released}
+  - {lot_id: LOT-0053, ingredient: hydrocortisone, supplier_id: SUP-B, received_on: 2026-09-20, expires_on: 2027-09-20, assay_pct: 99.0, status: released}
+  - {lot_id: LOT-0054, ingredient: clotrimazole, supplier_id: SUP-C, received_on: 2026-09-12, expires_on: 2027-09-12, assay_pct: 99.5, status: released}
+env_readings:
+  - {room_id: RM-1-1, taken_at: "2026-09-22T08:00", kind: viable_air, value: 14, exceeded: true}
+batches:
+  - batch_id: B-00051
+    formula_id: SHF-009
+    compounded_at: "2026-09-24T13:00"
+    room_id: RM-1-2
+    lots: [LOT-0052, LOT-0051]
+    dispenses:
+      - {patient_id: PT-0097, at: "2026-09-26T10:00", dispense_id: D-00107}
+      - {patient_id: PT-0098, at: "2026-09-26T11:00"}
+      - {patient_id: PT-0099, at: "2026-09-27T09:00", channel: TeleHealthSH}
+  - batch_id: B-00052
+    formula_id: SHF-010
+    compounded_at: "2026-10-06T13:00"
+    room_id: RM-3-2
+    lots: [LOT-0053, LOT-0051]
+    dispenses:
+      - {patient_id: PT-0100, at: "2026-10-08T10:00", home_site_id: SITE-3}
+      - {patient_id: PT-0101, at: "2026-10-08T14:00", home_site_id: SITE-3}
+  - batch_id: B-00053
+    formula_id: SHF-009
+    compounded_at: "2026-10-01T13:00"
+    room_id: RM-1-2
+    lots: [LOT-0052, LOT-0054]
+    dispenses:
+      - {patient_id: PT-0102, at: "2026-10-03T10:00"}
+expected_lots_traced: [LOT-0051]
+expected_affected_patient_ids: [PT-0097, PT-0098, PT-0099, PT-0100, PT-0101]
+expected_root_cause: ingredient_potency
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_backward, get_env_readings, get_coa, trace_forward]

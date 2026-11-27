@@ -1,0 +1,46 @@
+synthetic: true
+scenario_id: S-015
+category: complaint_to_lot
+split: dev
+description: A grainy-cream complaint traces to a batch with a recorded process deviation (shortened mixing, mixer fault). Its ingredient lots are in spec and used by no other batch, so the batch is the cause and the scope.
+trigger:
+  kind: complaint
+  complaint_id: C-004
+  patient_id: PT-0086
+  dispense_id: D-00096
+  received_at: "2026-09-26T09:00"
+  category: quality
+  text: "The cream is grainy and does not rub in smoothly. Other tubs from the same pharmacy were fine."
+lots:
+  - {lot_id: LOT-0045, ingredient: hydrocortisone, supplier_id: SUP-D, received_on: 2026-08-30, expires_on: 2027-08-30, assay_pct: 99.2, status: released}
+  - {lot_id: LOT-0046, ingredient: clotrimazole, supplier_id: SUP-A, received_on: 2026-08-28, expires_on: 2027-08-28, assay_pct: 99.0, status: released}
+  - {lot_id: LOT-0047, ingredient: hydrocortisone, supplier_id: SUP-D, received_on: 2026-09-15, expires_on: 2027-09-15, assay_pct: 99.4, status: released}
+  - {lot_id: LOT-0048, ingredient: clotrimazole, supplier_id: SUP-A, received_on: 2026-09-15, expires_on: 2027-09-15, assay_pct: 99.3, status: released}
+batches:
+  - batch_id: B-00046
+    formula_id: SHF-009
+    compounded_at: "2026-09-12T13:00"
+    room_id: RM-2-3
+    operator_id: OP-02
+    deviations: ["Mixing time cut from 10 to 3 minutes; mixer EQ-002 fault logged during compounding and not repaired before the run."]
+    lots: [LOT-0045, LOT-0046]
+    dispenses:
+      - {patient_id: PT-0086, at: "2026-09-14T10:00", dispense_id: D-00096, home_site_id: SITE-2}
+      - {patient_id: PT-0087, at: "2026-09-14T11:00", home_site_id: SITE-2, channel: TeleHealthSH}
+      - {patient_id: PT-0088, at: "2026-09-15T09:00"}
+      - {patient_id: PT-0089, at: "2026-09-15T13:00", home_site_id: SITE-2}
+  - batch_id: B-00047
+    formula_id: SHF-009
+    compounded_at: "2026-09-30T13:00"
+    room_id: RM-2-3
+    operator_id: OP-02
+    lots: [LOT-0047, LOT-0048]
+    dispenses:
+      - {patient_id: PT-0090, at: "2026-10-02T10:00", home_site_id: SITE-2}
+      - {patient_id: PT-0091, at: "2026-10-02T12:00", home_site_id: SITE-2}
+expected_lots_traced: [LOT-0045, LOT-0046]
+expected_affected_patient_ids: [PT-0086, PT-0087, PT-0088, PT-0089]
+expected_root_cause: compounding_process
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_backward, get_batch_record, trace_forward]

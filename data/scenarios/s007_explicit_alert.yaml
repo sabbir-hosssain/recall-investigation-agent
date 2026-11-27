@@ -1,0 +1,47 @@
+synthetic: true
+scenario_id: S-007
+category: explicit_alert
+split: test
+description: Supplier Beta alert names LOT-0017 (spironolactone) for a mislabelled strength on its CoA; the lot's own CoA looks normal. Two batches at SH South used it.
+trigger:
+  kind: alert
+  alert_id: A-006
+  supplier_id: SUP-B
+  ingredient: spironolactone
+  lot_ids: [LOT-0017]
+  received_on: 2026-09-22
+  text: "Supplier Beta notice: spironolactone lot LOT-0017 shipped with a certificate of analysis that states the wrong strength. We cannot vouch for the lot. Please identify product made from it."
+lots:
+  - {lot_id: LOT-0017, ingredient: spironolactone, supplier_id: SUP-B, received_on: 2026-07-30, expires_on: 2027-07-30, assay_pct: 99.0, status: quarantined, notes: "Supplier reports the CoA strength statement is wrong; no pharmacy test on file."}
+  - {lot_id: LOT-0018, ingredient: spironolactone, supplier_id: SUP-D, received_on: 2026-08-05, expires_on: 2027-08-05, assay_pct: 99.4, status: released}
+batches:
+  - batch_id: B-00018
+    formula_id: SHF-013
+    compounded_at: "2026-08-12T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0017]
+    dispenses:
+      - {patient_id: PT-0040, at: "2026-08-14T10:00", home_site_id: SITE-3}
+      - {patient_id: PT-0041, at: "2026-08-14T11:00", home_site_id: SITE-3, channel: TeleHealthSH}
+      - {patient_id: PT-0042, at: "2026-08-15T09:20"}
+  - batch_id: B-00019
+    formula_id: SHF-013
+    compounded_at: "2026-09-10T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0017]
+    dispenses:
+      - {patient_id: PT-0043, at: "2026-09-12T10:00", home_site_id: SITE-3}
+      - {patient_id: PT-0040, at: "2026-09-12T14:30"}
+  - batch_id: B-00020
+    formula_id: SHF-013
+    compounded_at: "2026-09-02T13:00"
+    room_id: RM-3-2
+    lots: [LOT-0018]
+    dispenses:
+      - {patient_id: PT-0044, at: "2026-09-04T10:00", home_site_id: SITE-3}
+expected_lots_traced: [LOT-0017]
+expected_affected_patient_ids: [PT-0040, PT-0041, PT-0042, PT-0043]
+expected_root_cause: supplier_nonconformance
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_forward]

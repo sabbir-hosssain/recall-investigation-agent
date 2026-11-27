@@ -1,0 +1,50 @@
+synthetic: true
+scenario_id: S-005
+category: explicit_alert
+split: dev
+description: Supplier Delta alert names two baclofen lots (LOT-0012, LOT-0013) with foreign particulate. Batches at SH South and SH North used them; a third baclofen lot is a distractor.
+trigger:
+  kind: alert
+  alert_id: A-004
+  supplier_id: SUP-D
+  ingredient: baclofen
+  lot_ids: [LOT-0012, LOT-0013]
+  received_on: 2026-08-28
+  text: "Supplier Delta notice: baclofen lots LOT-0012 and LOT-0013 contained visible foreign particulate on inspection at our site. Both are withdrawn. Please identify product made from them."
+lots:
+  - {lot_id: LOT-0012, ingredient: baclofen, supplier_id: SUP-D, received_on: 2026-07-01, expires_on: 2027-07-01, assay_pct: 99.0, status: quarantined, notes: "Foreign particulate reported by supplier."}
+  - {lot_id: LOT-0013, ingredient: baclofen, supplier_id: SUP-D, received_on: 2026-07-20, expires_on: 2027-07-20, assay_pct: 98.8, status: quarantined, notes: "Foreign particulate reported by supplier."}
+  - {lot_id: LOT-0014, ingredient: baclofen, supplier_id: SUP-A, received_on: 2026-07-25, expires_on: 2027-07-25, assay_pct: 99.5, status: released}
+batches:
+  - batch_id: B-00012
+    formula_id: SHF-007
+    compounded_at: "2026-07-14T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0012]
+    dispenses:
+      - {patient_id: PT-0027, at: "2026-07-16T10:00", home_site_id: SITE-3}
+      - {patient_id: PT-0028, at: "2026-07-16T12:15", home_site_id: SITE-3}
+      - {patient_id: PT-0029, at: "2026-07-17T09:50", channel: TeleHealthSH}
+  - batch_id: B-00013
+    formula_id: SHF-008
+    compounded_at: "2026-08-02T13:00"
+    room_id: RM-1-1
+    lots: [LOT-0013]
+    dispenses:
+      - {patient_id: PT-0030, at: "2026-08-04T10:00"}
+      - {patient_id: PT-0031, at: "2026-08-04T11:30"}
+      - {patient_id: PT-0028, at: "2026-08-05T09:00"}
+  - batch_id: B-00014
+    formula_id: SHF-007
+    compounded_at: "2026-08-05T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0014]
+    dispenses:
+      - {patient_id: PT-0032, at: "2026-08-07T10:00", home_site_id: SITE-3}
+      - {patient_id: PT-0033, at: "2026-08-07T16:00", home_site_id: SITE-3}
+expected_lots_traced: [LOT-0012, LOT-0013]
+expected_affected_patient_ids: [PT-0027, PT-0028, PT-0029, PT-0030, PT-0031]
+expected_root_cause: ingredient_contamination
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_forward]

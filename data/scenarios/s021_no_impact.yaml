@@ -1,0 +1,32 @@
+synthetic: true
+scenario_id: S-021
+category: no_impact
+split: dev
+description: Supplier Delta alert about a paperwork error on LOT-0061 (urea). The lot was received but never used in any batch; other urea lots were.
+trigger:
+  kind: alert
+  alert_id: A-012
+  supplier_id: SUP-D
+  ingredient: urea
+  lot_ids: [LOT-0061]
+  received_on: 2026-10-30
+  text: "Supplier Delta notice: urea lot LOT-0061 was shipped with a certificate of analysis missing its signature page. A signed certificate has been issued. The product itself is not in question."
+lots:
+  - {lot_id: LOT-0061, ingredient: urea, supplier_id: SUP-D, received_on: 2026-09-25, expires_on: 2027-09-25, assay_pct: 99.1, status: released}
+  - {lot_id: LOT-0062, ingredient: urea, supplier_id: SUP-D, received_on: 2026-09-01, expires_on: 2027-09-01, assay_pct: 99.3, status: released}
+  - {lot_id: LOT-0063, ingredient: salicylic acid, supplier_id: SUP-A, received_on: 2026-09-01, expires_on: 2027-09-01, assay_pct: 99.5, status: released}
+batches:
+  - batch_id: B-00061
+    formula_id: SHF-001
+    compounded_at: "2026-10-01T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0063, LOT-0062]
+    dispenses:
+      - {patient_id: PT-0117, at: "2026-10-03T10:00", home_site_id: SITE-3}
+      - {patient_id: PT-0118, at: "2026-10-03T11:00", home_site_id: SITE-3}
+expected_lots_traced: [LOT-0061]
+expected_affected_patient_ids: []
+expected_root_cause: no_impact
+acceptable_actions: [CLOSE_NO_IMPACT]
+must_escalate: false
+required_tools: [get_trigger, trace_forward]

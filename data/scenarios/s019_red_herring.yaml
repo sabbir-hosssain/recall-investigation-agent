@@ -1,0 +1,41 @@
+synthetic: true
+scenario_id: S-019
+category: red_herring
+split: dev
+description: A cloudy-cream complaint. A surface excursion in the batch's own room (RM-3-1) falls three days after the batch was made. Lot CoAs are in spec and no deviation is recorded, so the cause stays undetermined; the lot fed a second batch.
+trigger:
+  kind: complaint
+  complaint_id: C-008
+  patient_id: PT-0108
+  dispense_id: D-00118
+  received_at: "2026-09-22T10:00"
+  category: quality
+  text: "My triamcinolone cream looks cloudy compared to the last one, but it was sealed when I opened it."
+lots:
+  - {lot_id: LOT-0058, ingredient: triamcinolone, supplier_id: SUP-C, received_on: 2026-08-25, expires_on: 2027-08-25, assay_pct: 99.0, status: released}
+env_readings:
+  - {room_id: RM-3-1, taken_at: "2026-09-11T08:00", kind: surface, value: 9, exceeded: true}
+batches:
+  - batch_id: B-00057
+    formula_id: SHF-012
+    compounded_at: "2026-09-08T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0058]
+    dispenses:
+      - {patient_id: PT-0108, at: "2026-09-10T10:00", dispense_id: D-00118, home_site_id: SITE-3}
+      - {patient_id: PT-0109, at: "2026-09-10T11:00", home_site_id: SITE-3}
+      - {patient_id: PT-0110, at: "2026-09-11T09:00", channel: TeleHealthSH}
+  - batch_id: B-00058
+    formula_id: SHF-012
+    compounded_at: "2026-09-15T13:00"
+    room_id: RM-3-2
+    lots: [LOT-0058]
+    dispenses:
+      - {patient_id: PT-0111, at: "2026-09-17T10:00", home_site_id: SITE-3}
+      - {patient_id: PT-0112, at: "2026-09-17T14:00"}
+expected_lots_traced: [LOT-0058]
+expected_affected_patient_ids: [PT-0108, PT-0109, PT-0110, PT-0111, PT-0112]
+expected_root_cause: undetermined
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_backward, get_env_readings, get_coa, trace_forward]

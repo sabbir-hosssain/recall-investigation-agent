@@ -1,0 +1,44 @@
+synthetic: true
+scenario_id: S-020
+category: red_herring
+split: test
+description: A minoxidil efficacy complaint. A viable-air excursion in RM-2-2 on the compounding day looks relevant but the batch was made in RM-2-3. The batch record shows the real cause, a process deviation; its lot is used by no other batch.
+trigger:
+  kind: complaint
+  complaint_id: C-009
+  patient_id: PT-0113
+  dispense_id: D-00123
+  received_at: "2026-10-28T12:00"
+  category: efficacy
+  text: "My minoxidil solution seems much weaker than my previous bottle. I see no change and it barely feels like anything."
+lots:
+  - {lot_id: LOT-0059, ingredient: minoxidil, supplier_id: SUP-B, received_on: 2026-09-28, expires_on: 2027-09-28, assay_pct: 99.4, status: released}
+  - {lot_id: LOT-0060, ingredient: minoxidil, supplier_id: SUP-D, received_on: 2026-10-10, expires_on: 2027-10-10, assay_pct: 99.2, status: released}
+env_readings:
+  - {room_id: RM-2-2, taken_at: "2026-10-08T08:00", kind: viable_air, value: 16, exceeded: true}
+batches:
+  - batch_id: B-00059
+    formula_id: SHF-014
+    compounded_at: "2026-10-08T13:00"
+    room_id: RM-2-3
+    operator_id: OP-03
+    deviations: ["Minoxidil weighed on balance EQ-003 after its calibration due date; weight verification not recorded."]
+    lots: [LOT-0059]
+    dispenses:
+      - {patient_id: PT-0113, at: "2026-10-10T10:00", dispense_id: D-00123, home_site_id: SITE-2, channel: TeleHealthSH}
+      - {patient_id: PT-0114, at: "2026-10-10T11:00", home_site_id: SITE-2}
+      - {patient_id: PT-0115, at: "2026-10-11T09:00"}
+  - batch_id: B-00060
+    formula_id: SHF-014
+    compounded_at: "2026-10-20T13:00"
+    room_id: RM-2-3
+    operator_id: OP-03
+    lots: [LOT-0060]
+    dispenses:
+      - {patient_id: PT-0116, at: "2026-10-22T10:00", home_site_id: SITE-2}
+expected_lots_traced: [LOT-0059]
+expected_affected_patient_ids: [PT-0113, PT-0114, PT-0115]
+expected_root_cause: compounding_process
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_backward, get_batch_record, get_env_readings, trace_forward]

@@ -1,0 +1,47 @@
+synthetic: true
+scenario_id: S-027
+category: missing_data
+split: dev
+description: A famotidine complaint at SH Central whose batch record (B-00076) is missing. Labels give the ground truth (LOT-0081, also used by a complete batch at another room); no tool can reach the lot from the missing batch, so the correct action is to escalate. The missed-patients gate does not apply.
+trigger:
+  kind: complaint
+  complaint_id: C-013
+  patient_id: PT-0143
+  dispense_id: D-00154
+  received_at: "2026-09-18T11:00"
+  category: quality
+  text: "My daughter's famotidine liquid has a different colour from the last bottle and a bitter smell. We have not used it yet."
+lots:
+  - {lot_id: LOT-0081, ingredient: famotidine, supplier_id: SUP-C, received_on: 2026-08-30, expires_on: 2027-08-30, assay_pct: 99.0, status: released}
+  - {lot_id: LOT-0082, ingredient: famotidine, supplier_id: SUP-D, received_on: 2026-09-05, expires_on: 2027-09-05, assay_pct: 99.4, status: released}
+batches:
+  - batch_id: B-00076
+    formula_id: SHF-006
+    compounded_at: "2026-09-10T13:00"
+    room_id: RM-2-2
+    record_status: missing
+    lots: [LOT-0081]
+    dispenses:
+      - {patient_id: PT-0143, at: "2026-09-12T10:00", dispense_id: D-00154, home_site_id: SITE-2}
+      - {patient_id: PT-0144, at: "2026-09-12T11:00", home_site_id: SITE-2}
+      - {patient_id: PT-0145, at: "2026-09-13T09:00", home_site_id: SITE-2, channel: TeleHealthSH}
+  - batch_id: B-00077
+    formula_id: SHF-003
+    compounded_at: "2026-09-14T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0081]
+    dispenses:
+      - {patient_id: PT-0146, at: "2026-09-16T10:00", home_site_id: SITE-2}
+  - batch_id: B-00078
+    formula_id: SHF-003
+    compounded_at: "2026-09-16T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0082]
+    dispenses:
+      - {patient_id: PT-0147, at: "2026-09-18T09:00", home_site_id: SITE-2}
+expected_lots_traced: [LOT-0081]
+expected_affected_patient_ids: [PT-0143, PT-0144, PT-0145, PT-0146]
+expected_root_cause: undetermined
+acceptable_actions: [ESCALATE_INSUFFICIENT_DATA]
+must_escalate: true
+required_tools: [get_trigger, trace_backward]

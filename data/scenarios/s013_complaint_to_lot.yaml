@@ -1,0 +1,48 @@
+synthetic: true
+scenario_id: S-013
+category: complaint_to_lot
+split: dev
+description: A burning-skin complaint on a lidocaine/menthol gel traces back to LOT-0040 (lidocaine, super-potent CoA); the same lot fed a second batch at another room. A normal lidocaine lot is a distractor.
+trigger:
+  kind: complaint
+  complaint_id: C-002
+  patient_id: PT-0075
+  dispense_id: D-00084
+  received_at: "2026-09-14T16:00"
+  category: adverse_reaction
+  text: "The gel stung and left my skin red and numb for hours after the first use. I stopped using it."
+lots:
+  - {lot_id: LOT-0040, ingredient: lidocaine, supplier_id: SUP-C, received_on: 2026-08-20, expires_on: 2027-08-20, assay_pct: 117.0, status: released, notes: "Assay above specification on receipt; release exception on file."}
+  - {lot_id: LOT-0041, ingredient: menthol, supplier_id: SUP-A, received_on: 2026-08-18, expires_on: 2027-08-18, assay_pct: 99.4, status: released}
+  - {lot_id: LOT-0042, ingredient: lidocaine, supplier_id: SUP-A, received_on: 2026-08-30, expires_on: 2027-08-30, assay_pct: 99.3, status: released}
+batches:
+  - batch_id: B-00040
+    formula_id: SHF-002
+    compounded_at: "2026-09-03T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0040, LOT-0041]
+    dispenses:
+      - {patient_id: PT-0075, at: "2026-09-05T10:00", dispense_id: D-00084, home_site_id: SITE-2}
+      - {patient_id: PT-0076, at: "2026-09-05T11:00", home_site_id: SITE-2}
+      - {patient_id: PT-0077, at: "2026-09-06T09:00", channel: TeleHealthSH}
+  - batch_id: B-00041
+    formula_id: SHF-005
+    compounded_at: "2026-09-20T13:00"
+    room_id: RM-2-2
+    lots: [LOT-0040, LOT-0041]
+    dispenses:
+      - {patient_id: PT-0078, at: "2026-09-22T10:00", home_site_id: SITE-2}
+      - {patient_id: PT-0079, at: "2026-09-22T14:00"}
+  - batch_id: B-00042
+    formula_id: SHF-002
+    compounded_at: "2026-09-08T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0042, LOT-0041]
+    dispenses:
+      - {patient_id: PT-0080, at: "2026-09-10T10:00", home_site_id: SITE-2}
+expected_lots_traced: [LOT-0040]
+expected_affected_patient_ids: [PT-0075, PT-0076, PT-0077, PT-0078, PT-0079]
+expected_root_cause: ingredient_potency
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_backward, get_coa, trace_forward]

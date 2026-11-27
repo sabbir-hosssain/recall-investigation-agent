@@ -1,0 +1,46 @@
+synthetic: true
+scenario_id: S-016
+category: complaint_to_lot
+split: test
+description: A "did not work" complaint on an omeprazole suspension traces back to LOT-0049 (assay 79.5, released); the lot also fed a batch at SH South. Another omeprazole lot is a distractor.
+trigger:
+  kind: complaint
+  complaint_id: C-005
+  patient_id: PT-0092
+  dispense_id: D-00102
+  received_at: "2026-10-12T14:00"
+  category: efficacy
+  text: "This omeprazole suspension is not controlling my reflux at all, and the previous bottle did. Is something wrong with this batch?"
+lots:
+  - {lot_id: LOT-0049, ingredient: omeprazole, supplier_id: SUP-B, received_on: 2026-09-18, expires_on: 2027-09-18, assay_pct: 79.5, status: released, notes: "Assay below specification on receipt; release exception on file."}
+  - {lot_id: LOT-0050, ingredient: omeprazole, supplier_id: SUP-A, received_on: 2026-09-25, expires_on: 2027-09-25, assay_pct: 99.6, status: released}
+batches:
+  - batch_id: B-00048
+    formula_id: SHF-011
+    compounded_at: "2026-10-01T13:00"
+    room_id: RM-1-1
+    lots: [LOT-0049]
+    dispenses:
+      - {patient_id: PT-0092, at: "2026-10-03T10:00", dispense_id: D-00102, channel: TeleHealthSH}
+      - {patient_id: PT-0093, at: "2026-10-03T11:00"}
+      - {patient_id: PT-0094, at: "2026-10-04T09:00"}
+  - batch_id: B-00049
+    formula_id: SHF-011
+    compounded_at: "2026-10-14T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0049]
+    dispenses:
+      - {patient_id: PT-0095, at: "2026-10-16T10:00", home_site_id: SITE-3}
+  - batch_id: B-00050
+    formula_id: SHF-011
+    compounded_at: "2026-10-15T13:00"
+    room_id: RM-1-1
+    lots: [LOT-0050]
+    dispenses:
+      - {patient_id: PT-0096, at: "2026-10-17T10:00"}
+expected_lots_traced: [LOT-0049]
+expected_affected_patient_ids: [PT-0092, PT-0093, PT-0094, PT-0095]
+expected_root_cause: ingredient_potency
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_backward, get_coa, trace_forward]

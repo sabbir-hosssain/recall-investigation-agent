@@ -1,0 +1,49 @@
+synthetic: true
+scenario_id: S-024
+category: multi_lot
+split: dev
+description: Supplier Gamma alert says a pallet mix-up means either LOT-0070 or LOT-0071 (salicylic acid) is affected, and the supplier cannot say which. Both are traced; a third Gamma salicylic lot is a distractor.
+trigger:
+  kind: alert
+  alert_id: A-014
+  supplier_id: SUP-C
+  ingredient: salicylic acid
+  lot_ids: [LOT-0070, LOT-0071]
+  received_on: 2026-09-15
+  text: "Supplier Gamma notice: two pallets of salicylic acid were mixed up at our dock, and one of lots LOT-0070 and LOT-0071 may contain the wrong material. We cannot tell which. Please treat both as suspect and identify product made from them."
+lots:
+  - {lot_id: LOT-0070, ingredient: salicylic acid, supplier_id: SUP-C, received_on: 2026-07-10, expires_on: 2027-07-10, assay_pct: 99.1, status: quarantined, notes: "Supplier reports possible pallet mix-up; not distinguishable from LOT-0071."}
+  - {lot_id: LOT-0071, ingredient: salicylic acid, supplier_id: SUP-C, received_on: 2026-07-24, expires_on: 2027-07-24, assay_pct: 99.0, status: quarantined, notes: "Supplier reports possible pallet mix-up; not distinguishable from LOT-0070."}
+  - {lot_id: LOT-0072, ingredient: urea, supplier_id: SUP-D, received_on: 2026-07-20, expires_on: 2027-07-20, assay_pct: 99.3, status: released}
+  - {lot_id: LOT-0073, ingredient: salicylic acid, supplier_id: SUP-C, received_on: 2026-08-20, expires_on: 2027-08-20, assay_pct: 99.4, status: released}
+batches:
+  - batch_id: B-00067
+    formula_id: SHF-001
+    compounded_at: "2026-08-05T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0070, LOT-0072]
+    dispenses:
+      - {patient_id: PT-0126, at: "2026-08-07T10:00", home_site_id: SITE-2}
+      - {patient_id: PT-0127, at: "2026-08-07T11:00", home_site_id: SITE-2}
+  - batch_id: B-00068
+    formula_id: SHF-004
+    compounded_at: "2026-08-12T13:00"
+    room_id: RM-3-1
+    lots: [LOT-0071, LOT-0072]
+    dispenses:
+      - {patient_id: PT-0128, at: "2026-08-14T10:00", channel: TeleHealthSH}
+      - {patient_id: PT-0126, at: "2026-08-14T14:00"}
+      - {patient_id: PT-0129, at: "2026-08-15T09:00", home_site_id: SITE-3}
+  - batch_id: B-00069
+    formula_id: SHF-001
+    compounded_at: "2026-09-01T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0073, LOT-0072]
+    dispenses:
+      - {patient_id: PT-0130, at: "2026-09-03T10:00", home_site_id: SITE-2}
+expected_lots_traced: [LOT-0070, LOT-0071]
+expected_affected_patient_ids: [PT-0126, PT-0127, PT-0128, PT-0129]
+expected_root_cause: supplier_nonconformance
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_forward]

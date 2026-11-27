@@ -1,0 +1,49 @@
+synthetic: true
+scenario_id: S-023
+category: multi_lot
+split: dev
+description: A tingling complaint on a lidocaine/menthol gel. The batch used two lots (lidocaine LOT-0066, menthol LOT-0067), both marginally low but within tolerance, so neither is clearly the cause. Both must be traced and the ambiguity reported.
+trigger:
+  kind: complaint
+  complaint_id: C-010
+  patient_id: PT-0120
+  dispense_id: D-00130
+  received_at: "2026-09-25T13:00"
+  category: efficacy
+  text: "The gel does very little for my sore muscle. It tingles for a minute and then nothing. The tube from last month worked well."
+lots:
+  - {lot_id: LOT-0066, ingredient: lidocaine, supplier_id: SUP-A, received_on: 2026-08-25, expires_on: 2027-08-25, assay_pct: 97.5, status: released}
+  - {lot_id: LOT-0067, ingredient: menthol, supplier_id: SUP-C, received_on: 2026-08-26, expires_on: 2027-08-26, assay_pct: 98.0, status: released}
+  - {lot_id: LOT-0068, ingredient: menthol, supplier_id: SUP-D, received_on: 2026-08-28, expires_on: 2027-08-28, assay_pct: 99.5, status: released}
+  - {lot_id: LOT-0069, ingredient: lidocaine, supplier_id: SUP-D, received_on: 2026-08-28, expires_on: 2027-08-28, assay_pct: 99.4, status: released}
+batches:
+  - batch_id: B-00064
+    formula_id: SHF-002
+    compounded_at: "2026-09-05T13:00"
+    room_id: RM-1-1
+    lots: [LOT-0066, LOT-0067]
+    dispenses:
+      - {patient_id: PT-0120, at: "2026-09-07T10:00", dispense_id: D-00130}
+      - {patient_id: PT-0121, at: "2026-09-07T11:00", channel: TeleHealthSH}
+  - batch_id: B-00065
+    formula_id: SHF-005
+    compounded_at: "2026-09-12T13:00"
+    room_id: RM-2-1
+    lots: [LOT-0066, LOT-0068]
+    dispenses:
+      - {patient_id: PT-0122, at: "2026-09-14T10:00", home_site_id: SITE-2}
+      - {patient_id: PT-0123, at: "2026-09-14T12:00"}
+  - batch_id: B-00066
+    formula_id: SHF-002
+    compounded_at: "2026-09-18T13:00"
+    room_id: RM-1-2
+    lots: [LOT-0069, LOT-0067]
+    dispenses:
+      - {patient_id: PT-0124, at: "2026-09-20T10:00"}
+      - {patient_id: PT-0125, at: "2026-09-20T11:30"}
+expected_lots_traced: [LOT-0066, LOT-0067]
+expected_affected_patient_ids: [PT-0120, PT-0121, PT-0122, PT-0123, PT-0124, PT-0125]
+expected_root_cause: undetermined
+acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
+must_escalate: false
+required_tools: [get_trigger, trace_backward, get_coa, trace_forward]
