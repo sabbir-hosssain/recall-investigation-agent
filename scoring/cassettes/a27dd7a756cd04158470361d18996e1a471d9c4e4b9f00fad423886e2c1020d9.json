@@ -1,0 +1,58 @@
+{
+  "key": "a27dd7a756cd04158470361d18996e1a471d9c4e4b9f00fad423886e2c1020d9",
+  "messages": [
+    {
+      "content": "Trigger ID: C-001",
+      "role": "user"
+    }
+  ],
+  "model_id": "claude-sonnet-5-5",
+  "prompt_hash": "aac3b41e6dc5213e209ae197b5d91326b40a7201dac4283d839653aa08a496e7",
+  "request_settings": {
+    "max_tokens": 4000,
+    "tool_choice": {
+      "type": "auto"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "caller": {
+          "type": "direct"
+        },
+        "id": "toolu_01M3YBKVpLg1bWtUKTXHAxWy",
+        "input": {
+          "trigger_id": "C-001"
+        },
+        "name": "get_trigger",
+        "type": "tool_use"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011ChUD6Q5mjQ9TwBgraGDkp",
+    "model": "claude-sonnet-5-5",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "tool_use",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 4574,
+      "output_tokens": 55,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "tools_schema_hash": "07c9cf544979ff5346a27e00cc0bada2a23ecd29b56f9aee2dbfce72a13baa8f"
+}
