@@ -1,7 +1,7 @@
 # STATE (rewritten by the orchestrator at each merge; one screen max)
 Milestone: M1 in progress (run started 14:44, 27 Nov)
-Active (by lane): data — · tools — · agent S1.5 #5 (PR #37, in review; swap to packet.ToolCall after this merge) · scoring S1.7 #7 (starting)
-Last merges: #35 S1.6 packet and grounding (1 fix round) · #36 S1.3 · #31 S1.4 (1 fix round) · #34 S1.2 · #33 S1.8 · #32 S1.1
+Active (by lane): data — · tools — · agent S1.9 #9 (waits for S1.7's branch; stacked) · scoring S1.7 #7 (building)
+Last merges: #37 S1.5 agent loop v1 · #35 S1.6 (1 fix round) · #36 S1.3 · #31 S1.4 (1 fix round) · #34 S1.2 · #33 S1.8 · #32 S1.1
 Blocked (architect): none
 Next up: S1.9 (after S1.1, S1.5, S1.7), stacked on S1.7's branch: S1.7 alone can't pass CI score-replay until recordings exist (orchestrator decision; no gate changed)
 Notes:
