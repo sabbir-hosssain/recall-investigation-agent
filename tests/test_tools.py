@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from recall import tools
+from recall import injection, tools
 from recall.store import Store
 from recall.tools import TraceRegistry, run_tool
 
@@ -159,7 +159,7 @@ def test_run_tool_passes_the_run_registry_to_trace_forward(store: Store) -> None
 # --- get_trigger -----------------------------------------------------------------------------------------------
 
 NOTICE = SECTIONS["get_trigger"]["Example output"]["untrusted_text"]["notice"]
-NO_SCAN = {"flagged": False, "matches": [], "scanner_version": "none"}
+NO_SCAN = {"flagged": False, "matches": [], "scanner_version": injection.SCANNER_VERSION}
 
 
 def test_get_trigger_alert(store: Store) -> None:
