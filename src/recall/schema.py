@@ -282,6 +282,14 @@ class NumericClaim(_PacketPart):
     citation: ToolCallId
 
 
+class OpenQuestion(_PacketPart):
+    """Something the investigation couldn't establish. Any entity ID it mentions must be grounded (SPEC §7 check 3),
+    so it can cite the calls it draws on; the list may be empty."""
+
+    question: NonEmptyStr
+    citations: list[ToolCallId] = Field(default_factory=list)
+
+
 class SubmitPacket(_PacketPart):
     """Input of the model's terminal `submit_packet` tool. Scope, trajectory and status are never in here."""
 
@@ -290,7 +298,7 @@ class SubmitPacket(_PacketPart):
     hypotheses: list[Hypothesis] = Field(default_factory=list)
     recommended_action: RecommendedAction
     numeric_claims: list[NumericClaim] = Field(default_factory=list)
-    open_questions: list[str] = Field(default_factory=list)
+    open_questions: list[OpenQuestion] = Field(default_factory=list)
 
     @field_validator("summary")
     @classmethod

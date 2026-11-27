@@ -139,6 +139,8 @@ def test_submit_packet_round_trip() -> None:
         lambda p: p | {"recommended_action": {**p["recommended_action"], "citations": ["TR-1"]}},
         lambda p: p | {"affected": {"patient_ids": ["PT-0012"]}},  # scope is attached by code, never by the model
         lambda p: p | {"status": "SUBMITTED"},
+        lambda p: p | {"open_questions": ["a bare string is no longer accepted"]},
+        lambda p: p | {"open_questions": [{"question": "Q?", "citations": ["TR-1"]}]},
         lambda p: p | {"hypotheses": [{k: v for k, v in p["hypotheses"][0].items() if k != "root_cause"}]},
         lambda p: p | {"hypotheses": [{**p["hypotheses"][0], "root_cause": "bad_luck"}]},
     ],

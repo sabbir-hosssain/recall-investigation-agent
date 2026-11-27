@@ -75,7 +75,7 @@ EXAMPLE: dict[str, Any] = {
         {"label": "affected patients", "value": 2, "citation": "T2"},
         {"label": "assay_pct of LOT-0007", "value": 91.5, "citation": "T3"},
     ],
-    "open_questions": ["Did any other lot from the same Supplier Beta shipment go into use?"],
+    "open_questions": [{"question": "Did any other lot from the same Supplier Beta shipment go into use?", "citations": []}],
 }
 
 
@@ -158,8 +158,20 @@ def test_rule2_failing_citation_not_in_trajectory(changes: dict[str, Any]) -> No
 
 
 def test_rule3_passing_ids_found_in_cited_outputs() -> None:
-    packet = _packet(open_questions=["Was D-00047 for PT-0012 the only eRx dispense?", "Any more on C-004?"])
+    packet = _packet(open_questions=[{"question": "Was D-00047 for PT-0012 the only eRx dispense?"},
+                                     {"question": "Any more on C-004?"}])
     assert GroundingCode.UNKNOWN_ID not in _codes(_check(packet))
+
+
+def test_rule3_open_question_grounded_by_its_own_citation() -> None:
+    packet = _packet(open_questions=[{"question": "Check room RM-1-1.", "citations": ["T5"]}])
+    assert GroundingCode.UNKNOWN_ID not in _codes(_check(packet))
+
+
+def test_rule2_open_question_citation_must_exist() -> None:
+    report = _check(_packet(open_questions=[{"question": "Anything else?", "citations": ["T9"]}]))
+    unknown = [i for i in report.issues if i.code == GroundingCode.UNKNOWN_CITATION]
+    assert [i.location for i in unknown] == ["open_questions[0].citations"]
 
 
 @pytest.mark.parametrize(
@@ -169,9 +181,9 @@ def test_rule3_passing_ids_found_in_cited_outputs() -> None:
         {"hypotheses": _hyp(statement="Operator OP-09 mixed B-00012 badly.")},
         {"recommended_action": _action(rationale="Recall B-00099 as well.")},
         {"numeric_claims": [{"label": "patients from LOT-0099", "value": 2, "citation": "T2"}]},
-        {"open_questions": ["Check room RM-1-1."]},  # in T5's output, but T5 is never cited
+        {"open_questions": [{"question": "Check room RM-1-1.", "citations": []}]},  # in T5's output, T5 never cited
         {  # T6 is cited, but PT-0099 appears only inside its error message
-            "open_questions": ["Is PT-0099 affected?"],
+            "open_questions": [{"question": "Is PT-0099 affected?", "citations": []}],
             "recommended_action": _action(citations=["T2", "T3", "T4", "T6"]),
         },
     ],

@@ -356,7 +356,8 @@ The model's terminal tool (SPEC §7): it ends the loop and is never executed aga
 by `schema.SubmitPacket`. Code then attaches `affected` (from the cited traces), `trajectory`, `status`, the grounding
 report, the injection result and run metadata. The summary is at most 120 words (checked by `SubmitPacket`).
 Each hypothesis names one root-cause code (SPEC §8); scoring takes the code of the highest-likelihood hypothesis,
-the first listed on a tie, as the packet's root cause.
+the first listed on a tie, as the packet's root cause. Open questions carry their own citations, because every entity
+ID in any text field must appear in a cited call's output (SPEC §7 check 3).
 
 Input schema
 ```json
@@ -403,7 +404,18 @@ Input schema
         "additionalProperties": false
       }
     },
-    "open_questions": {"type": "array", "items": {"type": "string"}}
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {"type": "string"},
+          "citations": {"type": "array", "items": {"type": "string"}, "description": "Tool-call IDs (T<n>) the question draws on, so any ID it mentions is grounded; may be empty."}
+        },
+        "required": ["question", "citations"],
+        "additionalProperties": false
+      }
+    }
   },
   "required": ["summary", "scope_trace_ids", "hypotheses", "recommended_action", "numeric_claims", "open_questions"],
   "additionalProperties": false
@@ -423,7 +435,7 @@ Example input
     {"label": "affected patients", "value": 2, "citation": "T2"},
     {"label": "assay_pct of LOT-0007", "value": 91.5, "citation": "T3"}
   ],
-  "open_questions": ["Did any other lot from the same Supplier Beta shipment go into use?"]
+  "open_questions": [{"question": "Did LOT-0011, the other Supplier Beta lidocaine lot received in October, go into use?", "citations": ["T1"]}]
 }
 ```
 

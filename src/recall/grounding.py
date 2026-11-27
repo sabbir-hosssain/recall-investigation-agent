@@ -101,6 +101,8 @@ def _citations(packet: SubmitPacket) -> Iterator[tuple[str, str]]:
         yield from ((f"hypotheses[{n}].counter_evidence", c) for c in hyp.counter_evidence)
     yield from (("recommended_action.citations", c) for c in packet.recommended_action.citations)
     yield from ((f"numeric_claims[{n}].citation", c.citation) for n, c in enumerate(packet.numeric_claims))
+    for n, question in enumerate(packet.open_questions):
+        yield from ((f"open_questions[{n}].citations", c) for c in question.citations)
 
 
 def _check_citations_known(packet: SubmitPacket, outputs: Mapping[str, Any]) -> Iterator[GroundingIssue]:
@@ -120,7 +122,7 @@ def _text_fields(packet: SubmitPacket) -> Iterator[tuple[str, str]]:
     for n, claim in enumerate(packet.numeric_claims):
         yield f"numeric_claims[{n}].label", claim.label
     for n, question in enumerate(packet.open_questions):
-        yield f"open_questions[{n}]", question
+        yield f"open_questions[{n}].question", question.question
 
 
 def _is_error(output: Any) -> bool:
