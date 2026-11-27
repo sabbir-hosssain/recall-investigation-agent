@@ -1,1 +1,3 @@
 {"name": "SH North", "site_id": "SITE-1", "state": "OH", "synthetic": true}
+{"name": "SH Central", "site_id": "SITE-2", "state": "IN", "synthetic": true}
+{"name": "SH South", "site_id": "SITE-3", "state": "KY", "synthetic": true}
