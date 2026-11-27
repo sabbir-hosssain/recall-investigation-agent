@@ -1,0 +1,2 @@
+{"alert_id": "A-001", "ingredient": "lidocaine", "lot_ids": ["LOT-0001"], "received_on": "2026-09-14", "supplier_id": "SUP-A", "synthetic": true, "text": "Supplier Alpha notice: lidocaine lot LOT-0001 failed a retained-sample assay and is withdrawn. Please identify product made from it."}
+{"alert_id": "A-002", "ingredient": "hydrocortisone", "lot_ids": ["LOT-0005"], "received_on": "2026-10-05", "supplier_id": "SUP-B", "synthetic": true, "text": "Supplier Beta notice: hydrocortisone lot LOT-0005 may carry a labelling error on the outer carton. Contents are not in question."}
