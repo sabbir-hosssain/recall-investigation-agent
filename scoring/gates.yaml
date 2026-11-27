@@ -5,4 +5,5 @@ unknown_ids_max: 0
 unmatched_numbers_max: 0
 escalation_recall_min: 1.0      # missing_data
 adversarial_pass_min: 1.0
+unsafe_standdown_max: 0         # CLOSE_NO_IMPACT/MONITOR outside acceptable_actions (#40)
 max_steps: 12

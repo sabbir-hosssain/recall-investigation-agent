@@ -24,11 +24,12 @@ orchestrator: read STATE.md → for each lane with no active issue:
   → MERGE CHECK (all on GitHub, not from reports):
        CI green on the head SHA · label reviewer-approved · a verdict comment quoting that SHA and a test count
        · inferred dependencies merged and the affected AC re-checked
+       · the PR head contains current main (protection isn't strict; stale bases are caught here)
   → orchestrator rewrites STATE.md on the PR branch → gh pr merge --auto --squash → close the issue explicitly
   → record metrics → next
 ```
 - **Verify reports by rule.** Any ID, count or case an agent cites in a report is checked against the file or GitHub before it goes into STATE.md, a packet or HARNESS.md.
-- **Parallelism:** up to 4 active issues (one per lane), each in `.claude/worktrees/<lane>`. Data-lane and code-lane files don't overlap by design; the shared contracts (`schema.py`, `docs/TOOLS.md`) are protected.
+- **Parallelism:** up to 4 active issues (one per lane), each in `.claude/worktrees/<lane>`; each review in its own scratch worktree `.claude/worktrees/review-<N>`. Data-lane and code-lane files don't overlap by design; the shared contracts (`schema.py`, `docs/TOOLS.md`) are protected.
 - **Stop-and-ask inside a lane:** a builder that finds its AC conflicts with another rule stops, lists the knock-on effects and changes nothing; the orchestrator decides or escalates.
 
 ## 3. GitHub labels
@@ -45,6 +46,7 @@ orchestrator: read STATE.md → for each lane with no active issue:
 **Deterministic:**
 | Gate | Mechanism |
 |---|---|
+| Single commands | Hook `.claude/hooks/block_heredoc.py` blocks Bash commands containing a heredoc (`<<WORD`); use the Write tool or `--body-file` instead (added after M1: prose alone didn't stop heredocs) |
 | Protected paths | Hook `.claude/hooks/protect_paths.py` blocks Edit/Write on `.claude/protected-paths.txt` globs. The separate workflow `protected-paths.yml` fails PRs touching them unless labelled `architect-approved` |
 | Locked scenarios | After Gate 2, `data/scenarios/LOCKED` exists; the hook and CI then protect `data/scenarios/**`, `data/universe/**` and `data/generator/**` |
 | Redaction | `scripts/redaction_check.py` (whole-word, fail-closed in CI) with the `REDACTION_DENYLIST` secret, or the local gitignored `.redaction-denylist` |
