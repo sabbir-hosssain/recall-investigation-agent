@@ -1,0 +1,13 @@
+[model]
+provider = "anthropic"
+model_id = "claude-sonnet-5-5"   # pinned; send no sampling parameters (H11)
+max_tokens = 4000
+max_steps = 12
+[paths]
+formulas = "data/formulas"
+universe = "data/universe"
+scenarios = "data/scenarios"
+cassettes = "scoring/cassettes"
+audit_db = "recall_audit.sqlite"
+[universe]
+seed = 20261127

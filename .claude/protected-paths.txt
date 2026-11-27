@@ -1,0 +1,15 @@
+CLAUDE.md
+docs/SPEC.md
+docs/HARNESS_DESIGN.md
+docs/TOOLS.md
+docs/adr/*
+src/recall/schema.py
+scoring/gates.yaml
+.claude/settings.json
+.claude/hooks/*
+.claude/agents/*
+.claude/protected-paths.txt
+.github/workflows/*
+scripts/redaction_check.py
+scripts/protected_paths_check.py
+# data/scenarios/*, data/universe/*, data/generator/* are added automatically when data/scenarios/LOCKED exists
