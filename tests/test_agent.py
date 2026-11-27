@@ -426,6 +426,20 @@ def test_prompt_v1_is_unchanged() -> None:
     assert hashlib.sha256((ROOT / "prompts" / "investigate_v1.md").read_bytes()).hexdigest() == PROMPT_V1_SHA256
 
 
+PROMPT_V2_SHA256 = "777a836e8bd5f94fe39d61591e16d8f0a475c1116995c6cf3ecc4336ab3a893a"  # as merged in S2.4 (#13)
+
+
+def test_prompt_v2_is_unchanged() -> None:
+    assert hashlib.sha256((ROOT / "prompts" / "investigate_v2.md").read_bytes()).hexdigest() == PROMPT_V2_SHA256
+
+
+def test_current_prompt_says_an_undetermined_cause_is_not_a_reason_to_stand_down() -> None:
+    """S2.7 (#16): with patients in scope and nothing ruling the lot out, the guidance points to containment."""
+    text = PROMPT.read_text(encoding="utf-8")
+    sections = [s for s in re.split(r"\n(?=#)", text) if "undetermined" in s and "MONITOR" in s]
+    assert any("QUARANTINE_LOTS" in s and "RECALL_CANDIDATE" in s and "CLOSE_NO_IMPACT" in s for s in sections)
+
+
 def test_prompt_versions_are_contiguous_and_distinct() -> None:
     versions = [int(p.stem.rsplit("_v", 1)[1]) for p in PROMPTS]
     assert versions == list(range(1, len(versions) + 1))

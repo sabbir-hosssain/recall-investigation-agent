@@ -38,7 +38,7 @@ from recall.tools import TraceRegistry
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PROMPTS_DIR = REPO_ROOT / "prompts"
-PROMPT_VERSION = 2  # prompt files are never edited; a change is a new investigate_v<n>.md
+PROMPT_VERSION = 3  # prompt files are never edited; a change is a new investigate_v<n>.md
 
 
 def prompt_path(version: int) -> Path:
