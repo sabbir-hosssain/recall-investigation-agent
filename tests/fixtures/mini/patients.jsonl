@@ -1,0 +1,4 @@
+{"patient_id": "PT-0001", "name": "Fixturename Ashgrove", "home_site_id": "SITE-1", "channel": "walk_in", "state": "NY", "synthetic": true}
+{"patient_id": "PT-0002", "name": "Fixturename Birchwell", "home_site_id": "SITE-1", "channel": "TeleHealthSH", "state": "NY", "synthetic": true}
+{"patient_id": "PT-0003", "name": "Fixturename Cedarholt", "home_site_id": "SITE-1", "channel": "walk_in", "state": "NY", "synthetic": true}
+{"patient_id": "PT-0004", "name": "Fixturename Dunmere", "home_site_id": "SITE-2", "channel": "eRx", "state": "NJ", "synthetic": true}

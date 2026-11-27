@@ -1,0 +1,1 @@
+{"alert_id": "A-001", "supplier_id": "SUP-B", "ingredient": "lidocaine", "lot_ids": ["LOT-0001"], "received_on": "2026-11-02", "text": "Fixture alert text: lot LOT-0001 of lidocaine may show low assay.", "synthetic": true}
