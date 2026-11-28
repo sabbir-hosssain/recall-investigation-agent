@@ -1,0 +1,42 @@
+{
+  "synthetic": true,
+  "scenario_id": "S-002",
+  "showcase": "complaint_to_lot",
+  "summary": "One patient complaint traced back to a lot and forward to every patient who got it.",
+  "trigger_kind": "complaint",
+  "expected": {
+    "lots_traced": [
+      "LOT-0003"
+    ],
+    "affected_patient_ids": [
+      "PT-0007",
+      "PT-0008",
+      "PT-0009",
+      "PT-0010",
+      "PT-0011",
+      "PT-0012"
+    ],
+    "root_cause": "ingredient_potency",
+    "acceptable_actions": [
+      "RECALL_CANDIDATE",
+      "QUARANTINE_LOTS"
+    ],
+    "must_escalate": false
+  },
+  "must_not_include": {
+    "lots": [
+      "LOT-0004"
+    ],
+    "patient_ids": [
+      "PT-0013",
+      "PT-0014",
+      "PT-0020"
+    ]
+  },
+  "required_tools": [
+    "get_trigger",
+    "trace_backward",
+    "get_coa",
+    "trace_forward"
+  ]
+}
