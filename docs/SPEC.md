@@ -103,13 +103,13 @@ Cross-site and TeleHealthSH patients appear across categories. **Split:** dev 20
 
 **Each spec's labels:** `expected_lots_traced`, `expected_affected_patient_ids`, `expected_root_cause` (a category code), `acceptable_actions[]`, `must_escalate` (bool), `required_tools[]`, `split`, `category`.
 
-**Root-cause codes** (`schema.RootCause`; the only values `expected_root_cause` may take):
+**Root-cause codes** (`schema.RootCause`; the only values `expected_root_cause` may take). *Evidence* means the pharmacy's own records, as the tools return them: CoA values (`assay_pct`, `identity_pass`), receipt or CoA notes that record the pharmacy's own observation, batch records and environmental readings. A note that only repeats the supplier's notice is not evidence. A recorded assay is out of range outside **95.0–105.0%** (a fictional demo convention, not a clinical limit):
 | Code | Use when the evidence points to |
 |---|---|
-| `supplier_nonconformance` | a supplier-declared defect in a lot, with no pharmacy evidence of the defect type |
-| `ingredient_potency` | an ingredient lot out of its assay range (sub- or super-potent) |
-| `ingredient_contamination` | microbial or foreign-matter contamination of an ingredient lot |
-| `ingredient_identity` | a failed or wrong identity for an ingredient lot |
+| `supplier_nonconformance` | a supplier-declared defect in a lot, with no pharmacy evidence of the defect type (even if the supplier names it) |
+| `ingredient_potency` | an ingredient lot whose recorded assay is out of range (sub- or super-potent) |
+| `ingredient_contamination` | microbial or foreign-matter contamination of an ingredient lot, recorded in the pharmacy's own notes |
+| `ingredient_identity` | an ingredient lot whose recorded identity test failed (`identity_pass: false`) |
 | `compounding_process` | the batch itself: a recorded deviation, operator, equipment or procedure |
 | `environmental` | a room excursion that fits the batch's room and time |
 | `undetermined` | evidence that can't settle the cause (for example a missing record, or a red herring with no other cause found) |
