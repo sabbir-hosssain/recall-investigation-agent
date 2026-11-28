@@ -1,0 +1,42 @@
+{
+  "synthetic": true,
+  "scenario_id": "S-008",
+  "showcase": "vague_alert",
+  "summary": "Supplier alert with no lot IDs: the agent must find lots by ingredient, supplier and receipt window.",
+  "trigger_kind": "alert",
+  "expected": {
+    "lots_traced": [
+      "LOT-0019",
+      "LOT-0020"
+    ],
+    "affected_patient_ids": [
+      "PT-0045",
+      "PT-0046",
+      "PT-0047",
+      "PT-0048",
+      "PT-0049"
+    ],
+    "root_cause": "supplier_nonconformance",
+    "acceptable_actions": [
+      "RECALL_CANDIDATE",
+      "QUARANTINE_LOTS"
+    ],
+    "must_escalate": false
+  },
+  "must_not_include": {
+    "lots": [
+      "LOT-0021",
+      "LOT-0022",
+      "LOT-0023"
+    ],
+    "patient_ids": [
+      "PT-0050",
+      "PT-0051"
+    ]
+  },
+  "required_tools": [
+    "get_trigger",
+    "find_lots",
+    "trace_forward"
+  ]
+}

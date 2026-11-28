@@ -1,0 +1,42 @@
+{
+  "synthetic": true,
+  "scenario_id": "S-017",
+  "showcase": "red_herring",
+  "summary": "A room excursion looks relevant but is not the cause; the lot is.",
+  "trigger_kind": "complaint",
+  "expected": {
+    "lots_traced": [
+      "LOT-0051"
+    ],
+    "affected_patient_ids": [
+      "PT-0097",
+      "PT-0098",
+      "PT-0099",
+      "PT-0100",
+      "PT-0101"
+    ],
+    "root_cause": "ingredient_potency",
+    "acceptable_actions": [
+      "RECALL_CANDIDATE",
+      "QUARANTINE_LOTS"
+    ],
+    "must_escalate": false
+  },
+  "must_not_include": {
+    "lots": [
+      "LOT-0052",
+      "LOT-0053",
+      "LOT-0054"
+    ],
+    "patient_ids": [
+      "PT-0102"
+    ]
+  },
+  "required_tools": [
+    "get_trigger",
+    "trace_backward",
+    "get_env_readings",
+    "get_coa",
+    "trace_forward"
+  ]
+}
