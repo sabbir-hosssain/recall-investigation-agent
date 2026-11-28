@@ -53,7 +53,7 @@ batches:
       - {patient_id: PT-0064, at: "2026-10-17T10:00", home_site_id: SITE-3}
 expected_lots_traced: [LOT-0029, LOT-0030]
 expected_affected_patient_ids: [PT-0059, PT-0060, PT-0061, PT-0062]
-expected_root_cause: ingredient_contamination
+expected_root_cause: supplier_nonconformance
 acceptable_actions: [RECALL_CANDIDATE, QUARANTINE_LOTS]
 must_escalate: false
 required_tools: [get_trigger, find_lots, trace_forward]

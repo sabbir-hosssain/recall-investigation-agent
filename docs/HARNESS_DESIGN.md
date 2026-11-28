@@ -28,6 +28,7 @@ orchestrator: read STATE.md → for each lane with no active issue:
   → orchestrator rewrites STATE.md on the PR branch → gh pr merge --auto --squash → close the issue explicitly
   → record metrics → next
 ```
+- **Carrier for model-input changes:** a story that changes what the model sees (universe data, a tool output or description, the live prompt) invalidates every recording key. Such stories merge, after review, into a milestone carrier branch; approval in the carrier meets hard dependencies; the carrier merges to `main` together with its re-recording, so `main` stays green. (Added at Gate 2.)
 - **Verify reports by rule.** Any ID, count or case an agent cites in a report is checked against the file or GitHub before it goes into STATE.md, a packet or HARNESS.md.
 - **Parallelism:** up to 4 active issues (one per lane), each in `.claude/worktrees/<lane>`; each review in its own scratch worktree `.claude/worktrees/review-<N>`. Data-lane and code-lane files don't overlap by design; the shared contracts (`schema.py`, `docs/TOOLS.md`) are protected.
 - **Stop-and-ask inside a lane:** a builder that finds its AC conflicts with another rule stops, lists the knock-on effects and changes nothing; the orchestrator decides or escalates.

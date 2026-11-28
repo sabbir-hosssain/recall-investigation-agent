@@ -42,7 +42,7 @@ Milestone → epic → story. **Each story becomes one GitHub issue** with its a
 
 | Story | Lane | Size | Dep | Goal and AC |
 |---|---|---|---|---|
-| **S2.1 Full universe** | data | M | S1.1 | 3 sites, ~40 lots, ~60 batches, ~300 dispenses, ~150 synthetic patients, rooms, readings, TeleHealthSH channel. *AC:* deterministic build; `tests/data/` validates sizes, referential integrity, `synthetic: true` |
+| **S2.1 Full universe** | data | M | S1.1 | 3 sites, ~40 lots, ~60 batches, ~300 dispenses, ~150 synthetic patients (targets set before S2.2; actual after S2.2's 30 specs: 120 lots, 139 batches, 454 dispenses, 292 patients, accepted at Gate 2), rooms, readings, TeleHealthSH channel. *AC:* deterministic build; `tests/data/` validates sizes, referential integrity, `synthetic: true` |
 | **S2.2 Scenario set** | data | M | S2.1 | ~30 specs across the 8 categories (SPEC §8), dev 20 / test 10 stratified. Injection text only in adversarial specs. *AC:* schema-valid; a counts script prints the category × split table; every labelled edge exists in the universe |
 | **S2.3 Injection scan** | tools | S | — | `injection.py` patterns, versioned; result surfaced via `get_trigger`. *AC:* positive and negative unit tests; never alters the text |
 | **S2.4 Agent hardening** | agent | M | S2.2 (inferred) | Prompt v2 if needed (new file, never edit v1); budget-exhaustion escalation; handling of missing records. *AC:* fake-client tests for every terminal state |
@@ -50,7 +50,7 @@ Milestone → epic → story. **Each story becomes one GitHub issue** with its a
 | **S2.6 Metrics** | scoring | M | S2.2, S2.5 | Every SPEC §10 metric, Wilson intervals, per split and category, agent vs baseline; hard gates drive the exit code. *AC:* a results file with all tables; tests pin outcomes, not tuned values (H7) |
 | **S2.7 Record the full set** | agent | S | S2.2, S2.4, S2.6 | One RECORD pass over all scenarios (cap: scenarios × 12 turns + 10). *AC:* CI REPLAY covers the full set; call count logged in the decisions file |
 | **S2.8 Variance** *(cuttable)* | agent | S | S2.7 | 3 LIVE runs; disagreement rates for scope, action and root cause. *AC:* a results section; recordings unchanged |
-| **S2.9 Judge** *(stretch)* | scoring | S | S2.7 | Rubric judge on packet clarity (soft); `scoring/judge_labels.yaml` placeholder for the architect's 10 labels. *AC:* agreement computed once labels exist |
+| **S2.9 Judge** *(stretch; cut at Gate 2)* | scoring | S | S2.7 | Rubric judge on packet clarity (soft); `scoring/judge_labels.yaml` placeholder for the architect's 10 labels. *AC:* agreement computed once labels exist |
 
 **M2 exit / Gate 2:** hard gates pass on dev and test · the packet includes 6 randomly sampled scenarios (fixed seed) for label spot-check, the agent-vs-baseline table, and every failing or borderline case. **After Gate 2 the architect creates `data/scenarios/LOCKED`;** scenarios and the universe become protected.
 
