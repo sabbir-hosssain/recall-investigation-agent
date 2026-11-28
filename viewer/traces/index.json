@@ -10,10 +10,10 @@
       "status": "SUBMITTED"
     },
     {
-      "id": "S-013",
+      "id": "S-002",
       "category": "complaint_to_lot",
-      "file": "S-013.json",
-      "trigger_id": "C-002",
+      "file": "S-002.json",
+      "trigger_id": "C-001",
       "status": "SUBMITTED"
     },
     {

@@ -113,6 +113,13 @@ def test_index_lists_the_four_showcase_stories_in_order(rendered: dict[str, str]
     assert set(rendered) == {s["file"] for s in index["scenarios"]} | {trace.INDEX}
 
 
+def test_viewer_shows_the_same_scenarios_as_the_demo_fixtures() -> None:
+    """The viewer and `make demo` tell the same four stories (S3.5 fixtures in data/demo/)."""
+    fixtures = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((REPO / "data" / "demo").glob("*.json"))]
+    assert fixtures  # not vacuous
+    assert [f["scenario_id"] for f in fixtures] == list(trace.SHOWCASE)
+
+
 def test_traces_are_marked_replay_and_synthetic(traces: dict[str, dict]) -> None:
     for name, data in traces.items():
         assert (data["mode"], data["synthetic"], data["trace_version"]) == ("REPLAY", True, trace.TRACE_VERSION), name

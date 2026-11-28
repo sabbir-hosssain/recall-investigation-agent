@@ -30,8 +30,9 @@ CONFIG_PATH = REPO_ROOT / "config.toml"
 DEFAULT_OUT = REPO_ROOT / "viewer" / "traces"
 TRACE_VERSION = "1"
 INDEX = "index.json"
-# One dev-split scenario per showcase story (SPEC §12), in the order the viewer lists them.
-SHOWCASE: tuple[str, ...] = ("S-008", "S-013", "S-017", "S-029")
+# One dev-split scenario per showcase story (SPEC §12), in the order the viewer lists them; the same four as the
+# demo fixtures in data/demo/ (S3.5).
+SHOWCASE: tuple[str, ...] = ("S-008", "S-002", "S-017", "S-029")
 
 Runner = Callable[..., RunResult]
 
