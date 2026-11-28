@@ -4,6 +4,8 @@
 already in the log) and appends the quality pharmacist's decision. Every option is required; nothing is decided
 by default.
 `recall audit verify` recomputes the audit hash chain and reports the first broken link.
+`recall trace [--out DIR] [--check]` exports the showcase REPLAY runs for the viewer (SPEC §12); `--check` compares
+instead of writing and exits 1 on drift.
 """
 
 import argparse
@@ -37,7 +39,29 @@ def _parser() -> argparse.ArgumentParser:
     audit_commands = audit_cmd.add_subparsers(dest="audit_command", required=True)
     verify = audit_commands.add_parser("verify", help="Recompute the hash chain; report the first broken link.")
     verify.add_argument("--audit-db", type=Path, default=None, help="Audit SQLite file (default: config.toml).")
+    trace_cmd = commands.add_parser("trace", help="Export the showcase REPLAY runs to viewer/traces/*.json.")
+    trace_cmd.add_argument("--out", type=Path, default=None, help="Output directory (default: viewer/traces).")
+    trace_cmd.add_argument("--check", action="store_true", help="Compare with --out instead of writing; exit 1 on drift.")
     return parser
+
+
+def _trace(args: argparse.Namespace) -> int:
+    from recall import trace  # imported here so `decide` and `audit` don't load the agent
+
+    out = args.out if args.out is not None else trace.DEFAULT_OUT
+    rendered = trace.render_all()
+    if args.check:
+        problems = trace.diff(out, rendered)
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        if problems:
+            print("viewer traces are out of date: run `make traces` and commit the result", file=sys.stderr)
+            return EXIT_ERROR
+        print(f"{len(rendered)} trace files match")
+        return EXIT_OK
+    for path in trace.write_all(out, rendered):
+        print(path.name)
+    return EXIT_OK
 
 
 def _decide(args: argparse.Namespace) -> int:
@@ -90,6 +114,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "decide":
         return _decide(args)
+    if args.command == "trace":
+        return _trace(args)
     return _verify(args)
 
 

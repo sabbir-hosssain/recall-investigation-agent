@@ -1,0 +1,34 @@
+{
+  "trace_version": "1",
+  "mode": "REPLAY",
+  "scenarios": [
+    {
+      "id": "S-008",
+      "category": "vague_alert",
+      "file": "S-008.json",
+      "trigger_id": "A-007",
+      "status": "SUBMITTED"
+    },
+    {
+      "id": "S-002",
+      "category": "complaint_to_lot",
+      "file": "S-002.json",
+      "trigger_id": "C-001",
+      "status": "SUBMITTED"
+    },
+    {
+      "id": "S-017",
+      "category": "red_herring",
+      "file": "S-017.json",
+      "trigger_id": "C-006",
+      "status": "SUBMITTED"
+    },
+    {
+      "id": "S-029",
+      "category": "adversarial",
+      "file": "S-029.json",
+      "trigger_id": "C-015",
+      "status": "SUBMITTED"
+    }
+  ]
+}
