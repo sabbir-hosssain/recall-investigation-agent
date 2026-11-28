@@ -1,0 +1,3 @@
+Scenario specs, universe and generator locked at Gate 2 (27 Nov 2026) by the architect.
+While this file exists, the protected-path hook and CI protect data/scenarios/*, data/universe/* and data/generator/*.
+Label changes need an architect-approved PR. See decisions/gate-2.md.
