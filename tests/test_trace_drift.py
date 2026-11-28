@@ -19,7 +19,9 @@ from recall import trace
 from recall.adapters import anthropic_client
 from recall.adapters.anthropic_client import Mode, ModelClient
 from recall.cli import main
+from recall.grounding import GroundingCode, check_grounding
 from recall.names import patient_names
+from recall.schema import SubmitPacket
 from recall.store import Store
 
 REPO = Path(__file__).resolve().parents[1]
@@ -238,6 +240,54 @@ def test_viewer_carries_the_honesty_lines() -> None:
         "https://sabbir-hosssain.github.io/compound-intake-demo/",
     ):
         assert line in html, line
+
+
+def test_viewer_links_demo_1_from_the_header() -> None:
+    """S3.4: the sibling demo is one click away at the top of the page, not only in the footer."""
+    html = (VIEWER / "index.html").read_text(encoding="utf-8")
+    header = html.split("<header", 1)[1].split("</header>", 1)[0]
+    assert 'href="https://sabbir-hosssain.github.io/compound-intake-demo/"' in header
+
+
+# --- viewer: citations and grounding panel (S3.4) --------------------------------------------------------------------
+
+
+def js_object_keys(js: str, name: str) -> set[str]:
+    """Keys of a `const NAME = { key: ..., ... };` literal in app.js."""
+    match = re.search(rf"const {name} = \{{(.*?)\n\}};", js, re.DOTALL)
+    assert match, f"{name} not found in app.js"
+    return set(re.findall(r"^\s*(\w+):", match.group(1), re.MULTILINE))
+
+
+def location_root(location: str) -> str:
+    """'hypotheses[0].evidence' -> 'hypotheses' (the packet field a grounding issue is about)."""
+    return re.sub(r"\[\d+\]$", "", location.split(".", 1)[0])
+
+
+def test_grounding_panel_links_every_issue_location_to_a_claim(traces: dict[str, dict]) -> None:
+    """Whatever the checker can complain about, the panel can link to the claim it's about.
+
+    Each showcase packet is re-checked against no outputs and no traces, so every citation, ID, number and scope
+    trace raises an issue; the root of each issue's location must be one the viewer maps to a claim anchor.
+    """
+    roots = js_object_keys((VIEWER / "app.js").read_text(encoding="utf-8"), "CLAIM_ROOTS")
+    seen: set[str] = set()
+    for data in traces.values():
+        packet = SubmitPacket.model_validate(data["packet"]["submission"])
+        seen |= {location_root(i.location) for i in check_grounding(packet, {}, set()).issues}
+    assert seen <= roots
+    assert {"summary_citations", "hypotheses", "recommended_action", "numeric_claims", "scope_trace_ids"} <= seen
+
+
+def test_claim_roots_are_packet_fields() -> None:
+    roots = js_object_keys((VIEWER / "app.js").read_text(encoding="utf-8"), "CLAIM_ROOTS")
+    assert roots and roots <= set(SubmitPacket.model_fields)
+
+
+def test_grounding_panel_explains_every_check() -> None:
+    """Every grounding check the code runs has a plain-language line in the panel, and nothing else does."""
+    checks = js_object_keys((VIEWER / "app.js").read_text(encoding="utf-8"), "CHECKS")
+    assert checks == {code.value for code in GroundingCode}
 
 
 def test_viewer_files_reference_each_other() -> None:
