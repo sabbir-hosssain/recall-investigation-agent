@@ -190,13 +190,86 @@ def test_efficiency_means_cover_completed_runs_only() -> None:
     assert "| split: dev | 5.0 (max 6; 2 of 3 completed) | 200.0 |" in text
 
 
-def test_cost_needs_a_pricing_table(tmp_path: Path) -> None:
+# --- cost (S2.12) -------------------------------------------------------------------------------------------------
+# Fixture prices only (H7): the real row lives in config.toml and may change; the arithmetic must not.
+
+FIXTURE_PRICING = metrics.Pricing(input_per_mtok=1.0, output_per_mtok=4.0)
+FIXTURE_CONFIG = """
+[model]
+model_id = "fixture-model"
+[pricing."fixture-model"]
+input_per_mtok = 1.0
+output_per_mtok = 4.0
+[pricing."other-model"]
+input_per_mtok = 50.0
+output_per_mtok = 50.0
+"""
+
+
+def test_cost_is_tokens_times_price_per_million() -> None:
+    assert FIXTURE_PRICING.cost(1_000_000, 0) == pytest.approx(1.0)
+    assert FIXTURE_PRICING.cost(0, 1_000_000) == pytest.approx(4.0)
+    assert FIXTURE_PRICING.cost(200_000, 50_000) == pytest.approx(0.4)
+    assert FIXTURE_PRICING.cost(0, 0) == 0.0
+
+
+def test_pricing_row_is_looked_up_by_the_pinned_model_id(tmp_path: Path) -> None:
+    config = tmp_path / "config.toml"
+    config.write_text(FIXTURE_CONFIG)
+    assert metrics.load_pricing(config) == FIXTURE_PRICING  # [model].model_id picks its own row, not another's
+    assert metrics.load_pricing(config, model_id="other-model") == metrics.Pricing(50.0, 50.0)
+
+
+def test_no_pricing_row_for_the_model_means_no_cost(tmp_path: Path) -> None:
     config = tmp_path / "config.toml"
     config.write_text("[model]\nmodel_id = 'x'\n")
-    assert metrics.load_pricing(config) is None
-    config.write_text("[pricing]\ninput_per_mtok = 2.0\noutput_per_mtok = 10.0\n")
-    pricing = metrics.load_pricing(config)
-    assert pricing is not None and pricing.cost(1_000_000, 100_000) == pytest.approx(3.0)
+    assert metrics.load_pricing(config) is None  # no table
+    config.write_text(FIXTURE_CONFIG)
+    assert metrics.load_pricing(config, model_id="unpriced-model") is None  # table, but no row for this model
+    config.write_text("[model]\nmodel_id = 'x'\n[pricing.x]\ninput_per_mtok = 1.0\n")
+    assert metrics.load_pricing(config) is None  # incomplete row
+    assert metrics.load_pricing(tmp_path / "missing.toml") is None
+
+
+def test_the_repo_config_prices_the_pinned_model() -> None:
+    """The row exists for whatever model is pinned; its value is not pinned here (it comes from the pricing page)."""
+    pricing = metrics.load_pricing(ROOT / "config.toml")
+    assert pricing is not None and pricing.input_per_mtok > 0 and pricing.output_per_mtok > 0
+
+
+def _cost_runs() -> list[scoring_run.Outcome]:
+    return [outcome(split="dev", input_tokens=200_000, output_tokens=50_000),  # $0.40
+            outcome(split="dev", input_tokens=200_000, output_tokens=50_000),  # $0.40
+            outcome(split="dev", input_tokens=100_000, output_tokens=0, error="boom"),  # $0.10, spent before failing
+            outcome(split="test", input_tokens=1_000_000, output_tokens=250_000)]  # $2.00
+
+
+def test_cost_per_split_shows_per_investigation_and_total() -> None:
+    text = "\n".join(metrics.render_metrics(_cost_runs(), [], pricing=FIXTURE_PRICING))
+    assert "## Cost per split" in text
+    assert "| dev | 3 | $0.3000 | $0.9000 |" in text  # total over every run, failed ones included
+    assert "| test | 1 | $2.0000 | $2.0000 |" in text
+    assert "| all | 4 | $0.7250 | $2.9000 |" in text
+
+
+def test_cost_is_na_without_a_pricing_row() -> None:
+    text = "\n".join(metrics.render_metrics(_cost_runs(), [], pricing=None))
+    for split in ("dev", "test", "all"):
+        assert f"| {split} | {4 if split == 'all' else 3 if split == 'dev' else 1} | n/a | n/a |" in text
+    assert "$" not in text.split("## Cost per split")[1]
+
+
+def test_results_file_reports_cost_from_the_config_row(tmp_path: Path) -> None:
+    config = tmp_path / "config.toml"
+    config.write_text(FIXTURE_CONFIG)
+    rep = score(tmp_path, config_path=config)
+    text = rep.path.read_text()
+    for split, runs in metrics.by_split(rep.outcomes).items():
+        total = sum(FIXTURE_PRICING.cost(o.input_tokens, o.output_tokens) for o in runs)
+        assert f"| {split} | {len(runs)} | ${total / len(runs):.4f} | ${total:.4f} |" in text
+    config.write_text("[model]\nmodel_id = 'unpriced-model'\n" + FIXTURE_CONFIG.split("\n", 3)[3])
+    text = score(tmp_path / "unpriced", config_path=config).path.read_text()
+    assert "| all | " in text and f"| all | {len(rep.outcomes)} | n/a | n/a |" in text
 
 
 # --- the real scenario set ---------------------------------------------------------------------------------------

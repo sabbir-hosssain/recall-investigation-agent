@@ -151,7 +151,10 @@ METRICS: dict[str, Callable[[Sequence[Run]], Proportion]] = {
 
 @dataclass(frozen=True)
 class Pricing:
-    """USD per million tokens, from an optional `[pricing]` table in config.toml."""
+    """USD per million base input and output tokens, from a `[pricing."<model_id>"]` row in config.toml.
+
+    Cache and batch prices are left out on purpose: the recorded usage reports no cache tokens and no batch use.
+    """
 
     input_per_mtok: float
     output_per_mtok: float
@@ -160,12 +163,16 @@ class Pricing:
         return (input_tokens * self.input_per_mtok + output_tokens * self.output_per_mtok) / 1_000_000
 
 
-def load_pricing(config_path: Path) -> Pricing | None:
-    """Pricing if config.toml has `[pricing] input_per_mtok, output_per_mtok`; None otherwise (cost not reported)."""
+def load_pricing(config_path: Path, model_id: str | None = None) -> Pricing | None:
+    """The `[pricing."<model_id>"]` row of config.toml (model_id defaults to the pinned `[model].model_id`).
+
+    None when the file, the table, the row or either price is missing: cost is then reported as `n/a`, never guessed.
+    """
     try:
-        table = tomllib.loads(Path(config_path).read_text(encoding="utf-8")).get("pricing") or {}
-        return Pricing(float(table["input_per_mtok"]), float(table["output_per_mtok"]))
-    except (OSError, KeyError, TypeError, ValueError):
+        config = tomllib.loads(Path(config_path).read_text(encoding="utf-8"))
+        row = config["pricing"][model_id or config["model"]["model_id"]]
+        return Pricing(float(row["input_per_mtok"]), float(row["output_per_mtok"]))
+    except (OSError, KeyError, TypeError, ValueError, tomllib.TOMLDecodeError):
         return None
 
 
@@ -225,7 +232,7 @@ def render_metrics(agent: Sequence[Run], baseline: Sequence[Run], *, pricing: Pr
         lines.append("")
 
     cost_note = ("cost from `[pricing]` in config.toml" if pricing is not None
-                 else "cost n/a: config.toml has no `[pricing]` table")
+                 else "cost n/a: config.toml has no `[pricing]` row for the pinned model")
     lines += ["## Steps, tokens and cost per investigation", "",
               (f"Means per completed run (a failed run has no meaningful count); steps are model turns (the "
                f"baseline has none); {cost_note}."), "",
@@ -236,5 +243,26 @@ def render_metrics(agent: Sequence[Run], baseline: Sequence[Run], *, pricing: Pr
     groups += [(cat, agent_cats[cat], base_cats.get(cat, [])) for cat in agent_cats]
     for label, a, b in groups:
         lines.append(f"| {label} | {' | '.join(_efficiency(a, pricing))} | {' | '.join(_efficiency(b, pricing))} |")
+    lines.append("")
+    return lines + _cost_per_split(agent_splits, pricing)
+
+
+def _split_cost(runs: Sequence[Run], pricing: Pricing | None) -> tuple[str, str]:
+    """(cost per investigation, total cost) for one split; `n/a` without a pricing row, `-` per run with no runs."""
+    if pricing is None:
+        return "n/a", "n/a"
+    spent = sum(pricing.cost(r.input_tokens, r.output_tokens) for r in runs)
+    return ("-" if not runs else f"${spent / len(runs):.4f}"), f"${spent:.4f}"
+
+
+def _cost_per_split(splits: dict[str, list[Run]], pricing: Pricing | None) -> list[str]:
+    """Agent spend per split: the total over every run (a failed run still paid for its tokens) and that total per run."""
+    source = ("Prices from the pinned model's `[pricing]` row in config.toml." if pricing is not None
+              else "n/a: config.toml has no `[pricing]` row for the pinned model.")
+    lines = ["## Cost per split", "",
+             ("Agent spend in USD from the recorded token counts. The total covers every run, failed ones included; "
+              f"cost per investigation is that total over the runs. The baseline makes no model call. {source}"), "",
+             "| Split | Agent runs | Agent cost per investigation | Agent total cost |", "|---|---|---|---|"]
+    lines += [f"| {split} | {len(runs)} | {' | '.join(_split_cost(runs, pricing))} |" for split, runs in splits.items()]
     lines.append("")
     return lines
