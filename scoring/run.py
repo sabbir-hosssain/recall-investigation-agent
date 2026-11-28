@@ -2,7 +2,8 @@
 
 Hard gates are computed over all runs and again on each split (dev, test), each with its n; `--enforce-gates`
 exits non-zero if any of them fails. The baseline (`recall.baseline`) is run once over the same scenarios, and the
-reported metrics (`scoring.metrics`) compare agent and baseline per split and per category.
+reported metrics (`scoring.metrics`) compare agent and baseline per split and per category. With `--runs` above 1,
+a variance section (S2.8) reports how often a scenario's runs disagree on scope, action and root cause.
 
     python -m scoring.run --mode replay [--enforce-gates]
     python -m scoring.run --mode record --max-calls N        (recording; never in CI)
@@ -338,7 +339,125 @@ def compute_split_gates(outcomes: Sequence[Outcome], gates: dict[str, float]) ->
     return results
 
 
+# --- variance across runs (S2.8) -------------------------------------------------------------------------------------
+
+# What a run answered on each compared field. A failed run answers None, which differs from every completed answer
+# (an empty scope included), so a failure inside a scenario's runs is a disagreement, never a skip.
+VARIANCE_FIELDS: dict[str, Callable[[Outcome], object]] = {
+    "scope": lambda o: None if o.error else frozenset(o.affected_patient_ids),
+    "action": lambda o: None if o.error else o.action,
+    "root_cause": lambda o: None if o.error else o.root_cause,
+}
+VARIANCE_LABELS = {"scope": "Scope", "action": "Action", "root_cause": "Root cause"}
+ACCURACY = {"Root-cause top-1": metrics.root_cause_top1, "Action accuracy": metrics.action_accuracy}
+
+
+class Disagreement(BaseModel):
+    """Scenarios whose repeated runs did not all give the same answer on one field, out of `n` repeated scenarios."""
+
+    model_config = ConfigDict(frozen=True)
+
+    field: str
+    n: int
+    scenarios: list[str] = Field(default_factory=list)
+
+    @property
+    def proportion(self) -> metrics.Proportion:
+        return metrics.Proportion(len(self.scenarios), self.n)
+
+
+def _by_scenario(outcomes: Sequence[Outcome]) -> dict[str, list[Outcome]]:
+    grouped: dict[str, list[Outcome]] = {}
+    for o in outcomes:
+        grouped.setdefault(o.scenario_id, []).append(o)
+    return {sid: sorted(runs, key=lambda o: o.run) for sid, runs in grouped.items()}
+
+
+def disagreements(outcomes: Sequence[Outcome]) -> dict[str, Disagreement]:
+    """Per field: the scenarios with two or more runs whose answers differ. Scenarios with one run are not counted."""
+    repeated = {sid: runs for sid, runs in _by_scenario(outcomes).items() if len(runs) > 1}
+    return {
+        field: Disagreement(field=field, n=len(repeated),
+                            scenarios=[sid for sid, runs in repeated.items() if len({value(o) for o in runs}) > 1])
+        for field, value in VARIANCE_FIELDS.items()
+    }
+
+
+def accuracy_by_run(outcomes: Sequence[Outcome]) -> dict[str, list[metrics.Proportion]]:
+    """Root-cause top-1 and action accuracy for each run number, in run order."""
+    runs = sorted({o.run for o in outcomes})
+    return {name: [fn([o for o in outcomes if o.run == r]) for r in runs] for name, fn in ACCURACY.items()}
+
+
+def correct_in_every_run(outcomes: Sequence[Outcome]) -> dict[str, metrics.Proportion]:
+    """Scenarios scored correct in all of their runs (a scenario with no label is left out of root cause)."""
+    result = {}
+    for name, fn in ACCURACY.items():
+        scored = [fn(runs) for runs in _by_scenario(outcomes).values()]
+        scored = [p for p in scored if p.n]
+        result[name] = metrics.Proportion(sum(p.k == p.n for p in scored), len(scored))
+    return result
+
+
+def _answer(field: str, o: Outcome) -> str:
+    if o.error:
+        return "failed"
+    if field == "scope":
+        return f"{len(set(o.affected_patient_ids))} patients"
+    return str(getattr(o, field) or "-")
+
+
+def render_variance(outcomes: Sequence[Outcome]) -> list[str]:
+    """The variance section for repeated runs; empty when no scenario ran more than once."""
+    result = disagreements(outcomes)
+    if not any(d.n for d in result.values()):
+        return []
+    runs = sorted({o.run for o in outcomes})
+    lines = [
+        f"## Variance across runs ({len(runs)} runs per scenario)",
+        "",
+        ("A scenario disagrees on a field when its runs do not all give the same answer. Scope is the set of patient "
+         "IDs attached by code from the trace registry; action is the recommended action; root cause is the top "
+         "hypothesis. A failed run counts as a different answer. Cells are `k/n scenarios = rate [95% Wilson "
+         "interval]`; runs of one scenario share its inputs, so the scenarios, not the runs, are the trials."),
+        "",
+        "| Field | Scenarios that disagree | Which |",
+        "|---|---|---|",
+        *(f"| {VARIANCE_LABELS[f]} | {d.proportion.cell()} | {', '.join(d.scenarios) or '-'} |"
+          for f, d in result.items()),
+        "",
+        "### Accuracy in each run",
+        "",
+        f"| Metric | {' | '.join(f'Run {r}' for r in runs)} | Correct in every run (scenarios) |",
+        f"|---|{'---|' * len(runs)}---|",
+    ]
+    every = correct_in_every_run(outcomes)
+    for name, per_run in accuracy_by_run(outcomes).items():
+        lines.append(f"| {name} | {' | '.join(p.cell() for p in per_run)} | {every[name].cell()} |")
+    lines.append("")
+    by_scenario = _by_scenario(outcomes)
+    detail = [(sid, f) for f, d in result.items() for sid in d.scenarios]
+    if detail:
+        lines += ["### Disagreeing answers", "", f"| Scenario | Field | {' | '.join(f'Run {r}' for r in runs)} |",
+                  f"|---|---|{'---|' * len(runs)}"]
+        for sid, f in sorted(detail):
+            answers = {o.run: _answer(f, o) for o in by_scenario[sid]}
+            lines.append(f"| {sid} | {VARIANCE_LABELS[f]} | {' | '.join(answers.get(r, '-') for r in runs)} |")
+        lines.append("")
+    return lines
+
+
 # --- results file ----------------------------------------------------------------------------------------------------
+
+# Shown in every results file (decisions/gate-2.md, item C): the labels these numbers are scored against changed once.
+LABEL_NOTE = (
+    "Root-cause labels follow the Gate 2 rule (decisions/gate-2.md, item C): SPEC §8 as frozen at Gate 1, made "
+    "decidable. Evidence is the pharmacy's own records in tool outputs; a note that only repeats the supplier's notice "
+    "is not evidence; a recorded assay outside 95.0–105.0% (a fictional demo range) is out of range. Four labels were "
+    "corrected to that rule at Gate 2: S-001 and S-030 `supplier_nonconformance` → `ingredient_potency`; S-005 and "
+    "S-010 `ingredient_contamination` → `supplier_nonconformance`. On the recordings of that time the agent already "
+    "matched the corrected labels in all four, so root-cause agreement rose from 25/30 to 29/30 with no agent change."
+)
 
 
 def short_sha() -> str:
@@ -388,10 +507,13 @@ def render(outcomes: Sequence[Outcome], gate_results: Sequence[GateResult], *, m
         ("Gate thresholds from `scoring/gates.yaml` (SPEC §10). The verdict covers every row below: all runs, dev "
          "and test. Synthetic data only."),
         "",
+        LABEL_NOTE,
+        "",
         "## Hard gates",
         "",
         *_gate_rows([*gate_results, *split_gates]),
         "",
+        *render_variance(outcomes),
         *metrics.render_metrics(outcomes, baseline, pricing=pricing),
     ]
     if baseline_gates:
