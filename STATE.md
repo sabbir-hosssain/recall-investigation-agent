@@ -1,7 +1,7 @@
 # STATE (rewritten by the orchestrator at each merge; one screen max)
 Milestone: M3 in progress (orchestrator run started 27 Nov 22:08 EST). Scenarios, universe and generator LOCKED (`data/scenarios/LOCKED`).
-Active (by lane): data — · tools — (no ready issues left in scope) · agent next: #20 S3.2 CLI + `make demo` · scoring #22 S3.4 viewer polish, then #56 pricing
-Last merges to main: #65 S2.8 variance (3 LIVE runs × 30, 388 calls; results/2026-11-28-live-6131e0b.md) · #62 S3.3 trace export + viewer · #60 S3.1 decision + audit chain · #61 S2.11 · #59 S3.5 fixtures (part of #23)
+Active (by lane): data — · tools — (no ready issues left in scope) · agent #20 S3.2 CLI + `make demo` · scoring next: #56 pricing
+Last merges to main: #64 S3.4 viewer polish (two-way citations, deep links `#S-008/T3`, grounding panel; human-only checks: 390–500px widths, hover animation) · #65 S2.8 variance (3 LIVE runs × 30, 388 calls; results/2026-11-28-live-6131e0b.md) · #62 S3.3 trace export + viewer · #60 S3.1 decision + audit chain · #61 S2.11 · #59 S3.5 fixtures (part of #23)
 Variance (S2.8): all hard gates pass in all 3 runs (n=90). Root cause 30/30 and action 30/30 in every run, so the reference run's 30/30 holds. Disagreement across runs, per scenario: root cause 0/30 [0.00, 0.11]; action 7/30 [0.12, 0.41] (all RECALL_CANDIDATE ↔ QUARANTINE_LOTS, both acceptable); scope 3/30 [0.03, 0.26] (S-018, S-026, S-028). Finding: missing_data scope is erratic — recall 4/39 (ref 0/13), precision 4/66 (S-026 run 1 attached 23, S-028 run 1 attached 35); exempt from missed_patients_max by design; README limitations must say so.
 Open carry-over: #23 stays open until #20 lands and `make demo` matches `data/demo/` (S-008, S-002, S-017, S-029; viewer uses the same four).
 Known limits (for README): one decision per packet; audit-chain tail truncation undetectable without an external head hash; `trace.py` copies packet assembly from `scoring/run.py` — change both together.
