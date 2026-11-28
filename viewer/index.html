@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>recall-investigation-agent · replay viewer</title>
+<meta name="description" content="Watch an AI agent investigate a synthetic pharmacy recall with read-only tools. The agent proposes; code attaches the scope; a quality pharmacist decides.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="head">
+      <div class="mono muted small"><a href="https://github.com/sabbir-hosssain/recall-investigation-agent">recall-investigation-agent</a> · replay viewer</div>
+      <h1>Watch one recall investigation</h1>
+      <p>The agent proposes. Deterministic tools compute the affected scope and code attaches it. Only the quality pharmacist decides.</p>
+    </div>
+    <div class="chips">
+      <span class="chip">Recorded runs (REPLAY)</span>
+      <span class="chip">Synthetic data</span>
+      <span class="chip">Not clinical software</span>
+    </div>
+  </header>
+
+  <section class="card controls" aria-label="Scenario">
+    <span class="eyebrow">Scenario</span>
+    <span id="scenarios" class="row" role="group" aria-label="Scenario"></span>
+  </section>
+
+  <section id="trigger" class="card" aria-label="Trigger"></section>
+
+  <div class="layout">
+    <section class="card" aria-label="Tool-call timeline">
+      <h2 class="eyebrow">Tool calls <span class="muted normal">· read-only, each logged as T1, T2, …</span></h2>
+      <ol id="timeline" class="timeline"></ol>
+    </section>
+
+    <main class="main">
+      <section id="packet" class="card" aria-label="Investigation packet"></section>
+      <section id="patients" class="card" aria-label="Affected patients"></section>
+      <section id="grounding" class="card" aria-label="Grounding report"></section>
+      <section id="decision" class="card" aria-label="Pharmacist decision (simulated)"></section>
+    </main>
+  </div>
+
+  <footer>
+    <span>Synthetic data: fictional patients, suppliers, sites and formulas. Not for clinical or regulatory use.</span>
+    <span>The agent proposes; a quality pharmacist decides. Traces are exported from recorded REPLAY runs by <code>recall trace</code>; decision buttons here are simulated and saved nowhere.</span>
+    <span>Prototyped by Sabbir Hossain with AI coding assistants (Claude) under an architect-defined harness.</span>
+    <span>Sibling demo: <a href="https://sabbir-hosssain.github.io/compound-intake-demo/">compound-intake-demo replay viewer</a>.</span>
+  </footer>
+</div>
+<noscript><p class="noscript">The viewer needs JavaScript. The traces it shows are plain JSON in <code>viewer/traces/</code>.</p></noscript>
+</body>
+</html>
