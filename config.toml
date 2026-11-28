@@ -11,3 +11,11 @@ cassettes = "scoring/cassettes"
 audit_db = "recall_audit.sqlite"
 [universe]
 seed = 20261127
+# USD per million tokens, one row per pinned model ID; a model with no row reports cost as n/a (S2.12).
+# Source: https://platform.claude.com/docs/en/about-claude/pricing ("Model pricing" table), read 2026-11-27.
+# Row read: | Claude Sonnet 5.5 | $2 / MTok | $2.50 / MTok | $4 / MTok | $0.10 / MTok | $10 / MTok |
+#   (columns: base input, 5m cache writes, 1h cache writes, cache hits, output).
+# Base input and output only: the recorded usage reports zero cache tokens and no batch use.
+[pricing."claude-sonnet-5-5"]
+input_per_mtok = 2.0
+output_per_mtok = 10.0
