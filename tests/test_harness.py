@@ -32,7 +32,7 @@ def test_hook_blocks_protected_paths(rel: str) -> None:
     assert "BLOCKED" in result.stderr and "blocked:architect" in result.stderr
 
 
-@pytest.mark.parametrize("rel", ["src/recall/tools.py", "STATE.md", "decisions/7.md", "data/scenarios/s01.yaml",
+@pytest.mark.parametrize("rel", ["src/recall/tools.py", "STATE.md", "decisions/7.md", "data/demo/fixture.json",
                                  "docs/HARNESS.md", "tests/test_tools.py"])
 def test_hook_allows_ordinary_paths(rel: str) -> None:
     assert _run_hook(ROOT, str(ROOT / rel)).returncode == 0
@@ -173,3 +173,10 @@ def test_heredoc_hook_is_wired_to_bash() -> None:
     settings = json.loads((ROOT / ".claude/settings.json").read_text())
     bash = [g for g in settings["hooks"]["PreToolUse"] if g["matcher"] == "Bash"]
     assert len(bash) == 1 and "block_heredoc.py" in bash[0]["hooks"][0]["command"]
+
+
+def test_repo_data_is_locked_after_gate_2() -> None:
+    """Gate 2: data/scenarios/LOCKED exists, so the real repo's specs, universe and generator are protected."""
+    assert (ROOT / "data/scenarios/LOCKED").is_file()
+    for rel in ["data/scenarios/s001_explicit_alert.yaml", "data/universe/lots.jsonl", "data/generator/build.py"]:
+        assert _run_hook(ROOT, str(ROOT / rel)).returncode == 2, rel
