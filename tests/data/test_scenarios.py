@@ -199,6 +199,32 @@ def test_red_herring_excursion_exists_but_does_not_fit(spec: dict) -> None:
         assert not fits, f"{e} would fit batch {suspect['batch_id']}"
 
 
+def _no_impact_spec(scenario_id: str) -> dict:
+    return next(s for s in SPECS if s["scenario_id"] == scenario_id)
+
+
+@pytest.mark.parametrize("scenario_id", ["S-003", "S-021"])
+def test_never_used_no_impact_lot_is_in_no_batch(scenario_id: str) -> None:
+    """The lot was received but never compounded, so no batch lists it."""
+    spec = _no_impact_spec(scenario_id)
+    assert spec["category"] == "no_impact"
+    traced = set(spec["expected_lots_traced"])
+    assert traced and traced <= {r["lot_id"] for r in _rows("lots.jsonl")}
+    used = [b["batch_id"] for b in _rows("batches.jsonl") if traced & set(b["ingredient_lot_ids"])]
+    assert used == []
+
+
+def test_s022_discarded_batch_exists_and_was_never_dispensed() -> None:
+    """The lot went into one batch that was discarded: the batch exists, no dispense references it."""
+    spec = _no_impact_spec("S-022")
+    traced = set(spec["expected_lots_traced"])
+    spec_batches = [b["batch_id"] for b in spec["batches"] if traced & set(b["lots"])]
+    assert len(spec_batches) == 1
+    universe_batches = [b["batch_id"] for b in _rows("batches.jsonl") if traced & set(b["ingredient_lot_ids"])]
+    assert universe_batches == spec_batches
+    assert [d["dispense_id"] for d in _rows("dispenses.jsonl") if d["batch_id"] in set(universe_batches)] == []
+
+
 def test_excursions_exist_only_in_red_herring_specs() -> None:
     n_spec = sum(1 for s in SPECS if s["category"] == "red_herring" for e in s["env_readings"] if e["exceeded"])
     assert n_spec == 4
