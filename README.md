@@ -11,6 +11,8 @@
 
 **Replay viewer:** [sabbir-hosssain.github.io/recall-investigation-agent](https://sabbir-hosssain.github.io/recall-investigation-agent/) · **Demo 1:** [compound-intake-demo](https://github.com/sabbir-hosssain/compound-intake-demo) and [its viewer](https://sabbir-hosssain.github.io/compound-intake-demo/)
 
+**Walkthrough:** [docs/DEMO.md](docs/DEMO.md), a short guided tour of the viewer's four scenarios and how this demo connects to demo 1.
+
 ## The problem
 When a supplier flags a possibly bad ingredient lot, or a patient complaint suggests a bad preparation, a compounding pharmacy has to answer quickly: which batches used the lot, which patients received them, and what probably went wrong. One ingredient lot goes into many batches, and one batch is dispensed to many patients, so the answer is a trace through records, not a lookup.
 

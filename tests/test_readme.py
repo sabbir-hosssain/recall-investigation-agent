@@ -268,6 +268,10 @@ def test_links_demo_1_its_viewer_and_this_repos_viewer() -> None:
     assert "compound-intake-demo" in section("Demo 1")
 
 
+def test_links_the_demo_walkthrough() -> None:
+    assert "(docs/DEMO.md)" in README  # the relative-link test checks it resolves
+
+
 def test_design_decisions_link_every_adr() -> None:
     body = section("Design decisions")
     adrs = sorted((ROOT / "docs/adr").glob("*.md"))
