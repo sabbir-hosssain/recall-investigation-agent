@@ -61,3 +61,13 @@ Taken from the observations above and STATE.md's M4 notes. An item that would ch
 - M0 + Gate 1 row: architect minutes and spend STATED by the architect at Gate 1 (27 Nov 2026); wall-clock from the setup session's message and PR-comment timestamps; live calls 0 (no model steps in M0). Gate 1 details: decisions/gate-1.md.
 - M1 row: issue and PR states, labels, verdict comments and merge SHAs on GitHub (PRs #31–#39, issues #1–#9, #40); fix rounds from the changes-requested verdicts on #31, #35, #38; reviewer catches from those verdicts; orchestrator catches from the orchestrator's checks of each report against the tree and GitHub; wall-clock and lane utilisation from PR created/merged timestamps and the orchestrator's dispatch times; live calls from decisions/9.md and the 11 files in scoring/cassettes/.
 - M2 row: issue and PR states, labels, verdict comments and merge SHAs on GitHub (PRs #45–#53, issues #10–#16, #41); fix rounds from the changes-requested verdicts on #46; reviewer catches from all M2 verdict comments; orchestrator catches from the orchestrator's checks against the tree and GitHub; wall-clock and lane utilisation from PR created/merged timestamps (UTC, converted to ET) and dispatch times; live calls from decisions/16.md, the two results files' model-call lines and the 128 files in scoring/cassettes/.
+
+## Post-Gate 3 work
+After the repo went public, the architect asked for one more story, run through the same loop.
+- **#71 [S4.5] How it works page** (PR #72, lane:scoring). 1 fix round. The orchestrator started it at 21:39 ET on 29 Nov (issue created 02:39Z) and merged it at about 22:05 ET, so about 25 min of wall-clock. Live calls: 0.
+- **Catches (2, both unsourced or wrong claims on the page, fixed in round 1):**
+  - The reviewer's catch: step 9 said the architect "signed off at each gate", but only `decisions/gate-1.md` and `decisions/gate-2.md` exist. The page now reads the sign-off for each gate from those files.
+  - The orchestrator's catch: the page said packet claims are "checked before anyone reads it", but README says a packet that fails grounding still reaches the pharmacist with a banner. The page now says a failure is flagged.
+- Escalations: 0. Hard-gate fails on main: 0 before the merge.
+- Process slips self-reported in the PR: 2 `&&` chains and 1 placeholder file written to the main checkout and deleted at once (builder); 1 heredoc blocked by the hook (builder and reviewer, once each).
+- Sources: issue #71 and PR #72 on GitHub (timestamps, verdict comments at 5b9cf1e and 736db8c, the orchestrator's "Fix round 1 of 2" comment), decisions/71.md.
