@@ -181,6 +181,15 @@ def test_label_corrections_come_from_gate_2(overview: dict) -> None:
     assert f"from {lc['before']['k']}/{lc['before']['n']} to {lc['after']['k']}/{lc['after']['n']}" in gate2
 
 
+def test_label_corrections_name_the_corrected_test_scenarios(overview: dict) -> None:
+    """Gate 3: the page must not imply the test split was untouched by the Gate 2 root-cause changes."""
+    lc = overview["label_corrections"]
+    assert lc["test_split"] == [s for s in lc["scenarios"] if trace._scenario_split(s) == "test"]
+    assert lc["test_split"], "S-030 is a corrected test-split label (decisions/gate-2.md, item C)"
+    js = read(VIEWER / "how-it-works.js")
+    assert "lc.test_split" in js and "not from the root-cause changes" in js
+
+
 def test_harness_numbers_are_this_repos_side_of_the_comparison_table(overview: dict) -> None:
     text = read(trace.HARNESS_PATH).split(trace.HARNESS_TABLE, 1)[1]
     h = overview["harness"]

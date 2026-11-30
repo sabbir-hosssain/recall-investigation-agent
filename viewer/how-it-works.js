@@ -344,8 +344,8 @@ const STEPS = [
     title: () => "Does it work?",
     body: (o) => {
       const r = o.results;
-      return `On the ${plural(r.scenarios, "test scenario")} held out from prompt tuning, compared with a rule-based baseline ` +
-        "that uses no AI. Each mark is the measured rate; each line is its 95% interval.";
+      return `On the ${plural(r.scenarios, "test scenario")} held out from prompt tuning (but not from the root-cause changes ` +
+        "listed below), compared with a rule-based baseline that uses no AI. Each mark is the measured rate; each line is its 95% interval.";
     },
     viz: (o) => {
       const rows = o.results.metrics, x0 = 250, x1 = 620, rowH = 40;
@@ -388,7 +388,10 @@ const STEPS = [
             `(${ids(r.agent_missed.scenarios)}), category ${ids(r.agent_missed.categories)}: see the missing-data caveat below.</li>`
           : "") +
         `<li><strong>One recording per scenario.</strong> The reference results replay ${plural(r.runs_per_scenario, "recorded run")} per scenario; the repeated live runs above are the check on that.</li>` +
-        `<li><strong>${esc(lc.gate)} label corrections.</strong> ${plural(lc.scenarios.length, "root-cause label")} (${ids(lc.scenarios)}) were corrected to a decidable rule; agreement rose from ${lc.before.k}/${lc.before.n} to ${lc.after.k}/${lc.after.n} with no change to the agent.</li>` +
+        `<li><strong>${esc(lc.gate)} label corrections.</strong> ${plural(lc.scenarios.length, "root-cause label")} (${ids(lc.scenarios)}) were corrected to a decidable rule; agreement rose from ${lc.before.k}/${lc.before.n} to ${lc.after.k}/${lc.after.n} with no change to the agent.` +
+        (lc.test_split.length
+          ? ` ${ids(lc.test_split)} ${lc.test_split.length === 1 ? "is" : "are"} in this test split, and the root-cause definitions the agent sees were added at the same gate, after misses that included test scenarios.`
+          : "") + "</li>" +
         "<li><strong>Strengthened baseline.</strong> The baseline was made safer than the spec describes, so the comparison is conservative.</li>" +
         `<li><strong>Missing-data scope.</strong> When a batch record is missing, the agent does not reliably find its patients: in the live runs, scope recall was ${md.scope_recall.k}/${md.scope_recall.n} and precision ${md.scope_precision.k}/${md.scope_precision.n}. It escalated to a human every time, as required.</li></ul>` +
         `<p><a href="${REPO}#readme">The README</a> has the full results and limitations.</p>`;
