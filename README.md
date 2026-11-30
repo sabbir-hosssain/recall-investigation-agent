@@ -69,7 +69,7 @@ How to read it:
 - The intervals are wide: n is small, and trials within a run are not independent.
 - The baseline is better on scope precision and much better on tool-selection precision: the agent calls more tools than the labels require.
 - The agent's missed test-split patients are all in one `missing_data` scenario (see the finding below); outside that category its scope recall is 100% in every category, in both splits.
-- The baseline misses 21 patients over all 30 scenarios, all of them in vague alerts (vague-alert scope recall 0/21), because it never searches for lots. That is by design (SPEC §9).
+- Over all 30 scenarios the baseline misses 34 patients (scope recall 88/122): 21 in vague alerts (vague-alert scope recall 0/21), because it never searches for lots, which is by design (SPEC §9); and 13 in `missing_data` (scope recall 0/13), the same category where the agent misses patients. Outside `missing_data`, where the missed-patients gate applies, the baseline misses 21 patients and the agent none.
 
 **The baseline is "strengthened" relative to SPEC §9.** SPEC §9 describes a model-free baseline: parse IDs from the trigger with regex, trace them, then apply fixed rules (no dispenses → close; batch record missing → escalate; else recall candidate). The built baseline ([`src/recall/baseline.py`](src/recall/baseline.py), [decisions/14.md](decisions/14.md)) differs in ways that make it safer, so the comparison is conservative ([decisions/gate-2.md](decisions/gate-2.md), item B):
 - it checks for a missing batch record *before* "no dispenses", because a missing record hides its batch from the forward trace;

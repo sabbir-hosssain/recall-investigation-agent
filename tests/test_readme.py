@@ -128,13 +128,32 @@ def test_hard_gate_claims_match_the_reference_file() -> None:
     assert f"over {steps} steps" in RESULTS and f"max {steps} steps" in section("How it works")
 
 
-def test_baseline_misses_only_vague_alert_patients() -> None:
-    missed = int(cells(under(RECORD, "## Baseline against the hard gates"), "| Gate")["missed_patients_max"][-2])
-    vague = kn(cells(under(RECORD, "### Scope recall (patients)"), "| Category")["vague_alert"][1])
-    k, n = map(int, vague.split("/"))
-    assert missed == n - k  # every patient the baseline misses is a vague-alert patient
-    assert f"misses {missed} patients" in RESULTS
-    assert f"vague-alert scope recall {vague}" in RESULTS
+def _misses(cell: str) -> int:
+    k, n = map(int, kn(cell).split("/"))
+    return n - k
+
+
+def test_baseline_missed_patients_total_and_split_by_category() -> None:
+    overall = cells(under(RECORD, "### Split: all"), "| Metric")["Scope recall (patients)"][1]
+    total = _misses(overall)
+    by_category = {cat: _misses(row[1])
+                   for cat, row in cells(under(RECORD, "### Scope recall (patients)"), "| Category").items()
+                   if not row[1].startswith("n/a") and _misses(row[1])}
+    assert sum(by_category.values()) == total  # the categories account for every missed patient
+    gated = int(cells(under(RECORD, "## Baseline against the hard gates"), "| Gate")["missed_patients_max"][-2])
+    assert gated == total - by_category.get("missing_data", 0)  # the gate excludes missing_data
+    agent_rows = table_rows(under(RECORD, "## Hard gates"))
+    agent_gated = int(next(r for r in agent_rows if r[:2] == ["missed_patients_max", "all"])[-2])
+
+    bullet = next(line for line in RESULTS.splitlines() if "the baseline misses" in line)
+    assert f"baseline misses {total} patients (scope recall {kn(overall)})" in bullet
+    labels = {"vague_alert": "vague alerts (vague-alert scope recall {kn})", "missing_data": "`missing_data` (scope recall {kn})"}
+    recall = cells(under(RECORD, "### Scope recall (patients)"), "| Category")
+    assert set(by_category) <= set(labels), f"README bullet does not cover {set(by_category) - set(labels)}"
+    for cat, missed in by_category.items():
+        assert f"{missed} in " + labels[cat].format(kn=kn(recall[cat][1])) in bullet
+    assert agent_gated == 0
+    assert f"the baseline misses {gated} patients and the agent none" in bullet
 
 
 def test_agent_scope_recall_is_full_outside_missing_data() -> None:
@@ -284,6 +303,8 @@ def prose_numbers(text: str) -> set[str]:
 def test_every_number_in_the_readme_appears_in_a_cited_source() -> None:
     corpus = set()
     for source in SOURCES:
-        corpus |= set(NUMBER.findall(source))
+        found = set(NUMBER.findall(source))
+        # a miss count n - k is derived from a k/n in the source (its meaning is checked by a specific test)
+        corpus |= found | {str(int(n) - int(k)) for k, n in (f.split("/") for f in found if "/" in f)}
     missing = sorted(prose_numbers(README) - corpus)
     assert not missing, f"numbers with no committed source: {missing}"
