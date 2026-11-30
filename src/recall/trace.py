@@ -370,6 +370,15 @@ def live_variance(path: Path) -> dict[str, Any]:
     }
 
 
+def _scenario_split(scenario_id: str, scenarios: Path = REPO_ROOT / "data" / "scenarios") -> str:
+    """The split (dev/test) a scenario spec declares."""
+    for spec_path in sorted(scenarios.glob("*.yaml")):
+        spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+        if spec.get("scenario_id") == scenario_id:
+            return spec["split"]
+    raise ValueError(f"no scenario spec for {scenario_id}")
+
+
 def label_corrections(path: Path = GATE2_PATH) -> dict[str, Any]:
     """The Gate 2 root-cause label corrections (decisions/gate-2.md, item C) and their effect on agreement."""
     text = path.read_text(encoding="utf-8")
@@ -378,7 +387,9 @@ def label_corrections(path: Path = GATE2_PATH) -> dict[str, Any]:
     if not pairs or not effect:
         raise ValueError(f"{path.name}: label corrections not found")
     k0, n0, k1, n1 = map(int, effect.groups())
+    corrected = sorted({s for a, b, *_ in pairs for s in (a, b)})
     return {"file": _relative(path), "gate": f"Gate {Path(path).stem.split('-')[-1]}",
+            "test_split": [s for s in corrected if _scenario_split(s) == "test"],
             "corrections": [{"scenarios": [a, b], "from": old, "to": new} for a, b, old, new in pairs],
             "scenarios": sorted({s for a, b, *_ in pairs for s in (a, b)}),
             "before": {"k": k0, "n": n0}, "after": {"k": k1, "n": n1}}

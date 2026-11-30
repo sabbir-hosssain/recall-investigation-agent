@@ -58,7 +58,7 @@ The model reads the trigger, picks tools (find lots, trace forward and backward,
 ## Results (test split, 95% intervals, agent vs baseline)
 Reference results: [`results/2026-11-28-record-c96202b.md`](results/2026-11-28-record-c96202b.md), one recorded run per scenario, which CI replays exactly on every change (REPLAY mode; a missing recording fails). Every hard gate passes on all 30 scenarios, on the dev split (20) and on the test split (10): no missed patients outside `missing_data`, no uncited claims, no unknown IDs, no unmatched numbers, every `missing_data` case escalated, both injection cases handled, no unsafe stand-down, no run over 12 steps.
 
-**Test split** (10 scenarios, held out from prompt tuning). Cells are `k/n = rate [95% Wilson interval]`.
+**Test split** (10 scenarios, held out from prompt tuning). Cells are `k/n = rate [95% Wilson interval]`. The test split was not held out from the Gate 2 root-cause changes described below: S-030, one of the four corrected labels, is a test scenario, and the root-cause definitions the agent now sees were added after misses that included two test scenarios (S-011 and S-030).
 
 | Metric | Agent | Baseline |
 |---|---|---|
