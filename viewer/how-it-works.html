@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>recall-investigation-agent · how it works</title>
+<meta name="description" content="An animated walkthrough: an AI agent investigates a synthetic pharmacy recall with read-only tools, code attaches the affected patients, and a quality pharmacist decides. Also: how AI coding agents built it under an architect's rules.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="how-it-works.css">
+<script src="how-it-works.js" defer></script>
+</head>
+<body>
+<div class="wrap hiw">
+  <header class="top">
+    <div class="head">
+      <div class="mono muted small"><a href="https://github.com/sabbir-hosssain/recall-investigation-agent">recall-investigation-agent</a> · how it works</div>
+      <h1>How it works</h1>
+      <p>An AI agent investigates a recall alert. Code works out who is affected. A quality pharmacist decides. Below: the product, then how AI coding agents built it under an architect's rules.</p>
+    </div>
+    <nav class="chips" aria-label="Other pages">
+      <a class="chip link" href="index.html">← Replay viewer</a>
+      <span class="chip">Synthetic data</span>
+      <a class="chip link" href="https://sabbir-hosssain.github.io/compound-intake-demo/">Demo 1: compound intake →</a>
+    </nav>
+  </header>
+
+  <section class="card player" aria-label="Walkthrough controls">
+    <div class="row between">
+      <div class="row" role="group" aria-label="Playback">
+        <button type="button" class="btn" id="back" aria-label="Back one step">← Back</button>
+        <button type="button" class="btn play" id="play" aria-label="Play the walkthrough" aria-pressed="false">Play</button>
+        <button type="button" class="btn" id="next" aria-label="Next step">Next →</button>
+      </div>
+      <p class="small muted keys">Keys: Space plays or pauses, ← and → move between steps.</p>
+    </div>
+    <ol id="dots" class="dots" aria-label="Steps"></ol>
+    <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+    <p id="announce" class="sr-only" aria-live="polite"></p>
+  </section>
+
+  <main id="steps" class="steps" aria-label="Walkthrough">
+    <p class="card muted" id="loading">Loading the walkthrough data (overview.json)…</p>
+  </main>
+
+  <section class="card finish" aria-label="Where to go next">
+    <h2 class="eyebrow">Keep going</h2>
+    <ul class="links">
+      <li><a href="index.html">Watch a full investigation in the replay viewer</a>: every tool call, the packet, the patients and the grounding report.</li>
+      <li><a href="https://github.com/sabbir-hosssain/recall-investigation-agent#readme">Read the README</a>: results, limitations and design decisions in detail.</li>
+      <li><a href="https://github.com/sabbir-hosssain/recall-investigation-agent">Browse the repository</a>: the code, the tests and the harness report.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span>Synthetic data: fictional patients, suppliers, sites and formulas. Not for clinical or regulatory use.</span>
+    <span>The agent proposes; a quality pharmacist decides. Every figure on this page is read from <code>overview.json</code>, exported by <code>recall trace</code> from recorded REPLAY runs and committed results; decision buttons here are simulated and saved nowhere.</span>
+    <span>Prototyped by Sabbir Hossain with AI coding assistants (Claude) under an architect-defined harness.</span>
+    <span>Sibling demo: <a href="https://sabbir-hosssain.github.io/compound-intake-demo/">compound-intake-demo replay viewer</a>.</span>
+  </footer>
+</div>
+<noscript><p class="noscript">This walkthrough needs JavaScript. Its data is plain JSON in <code>viewer/overview.json</code>, and the <a href="index.html">replay viewer</a> shows a full investigation.</p></noscript>
+</body>
+</html>

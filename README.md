@@ -9,6 +9,8 @@
 - Scenario labels were written by a non-pharmacist with AI assistance and spot-checked by the author.
 - The agent proposes; it does not decide, recall or notify. Recall classification is out of scope.
 
+**How it works:** [an animated walkthrough of the product and the harness](https://sabbir-hosssain.github.io/recall-investigation-agent/how-it-works.html)
+
 **Replay viewer:** [sabbir-hosssain.github.io/recall-investigation-agent](https://sabbir-hosssain.github.io/recall-investigation-agent/) · **Demo 1:** [compound-intake-demo](https://github.com/sabbir-hosssain/compound-intake-demo) and [its viewer](https://sabbir-hosssain.github.io/compound-intake-demo/)
 
 **Walkthrough:** [docs/DEMO.md](docs/DEMO.md), a short guided tour of the viewer's four scenarios and how this demo connects to demo 1.

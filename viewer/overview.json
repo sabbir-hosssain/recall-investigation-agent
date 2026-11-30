@@ -1,0 +1,627 @@
+{
+  "overview_version": "1",
+  "mode": "REPLAY",
+  "synthetic": true,
+  "investigation": {
+    "scenario": "S-008",
+    "category": "vague_alert",
+    "trigger": {
+      "kind": "alert",
+      "id": "A-007",
+      "supplier_id": "SUP-B",
+      "ingredient": "lidocaine",
+      "lot_ids": [],
+      "text": "Supplier Beta notice: lidocaine we shipped to you between 1 August and 31 August 2026 may not meet its assay specification after a problem at our blending site. We cannot list lot numbers yet. Please check what you hold and what it went into."
+    },
+    "status": "SUBMITTED",
+    "end_reason": "submitted",
+    "model_turns": 5,
+    "tool_calls": [
+      {
+        "call_id": "T1",
+        "tool": "get_trigger",
+        "read_only": true
+      },
+      {
+        "call_id": "T2",
+        "tool": "find_lots",
+        "read_only": true
+      },
+      {
+        "call_id": "T3",
+        "tool": "trace_forward",
+        "read_only": true
+      },
+      {
+        "call_id": "T4",
+        "tool": "get_coa",
+        "read_only": true
+      },
+      {
+        "call_id": "T5",
+        "tool": "get_coa",
+        "read_only": true
+      },
+      {
+        "call_id": "T6",
+        "tool": "find_related_complaints",
+        "read_only": true
+      },
+      {
+        "call_id": "T7",
+        "tool": "get_batch_record",
+        "read_only": true
+      },
+      {
+        "call_id": "T8",
+        "tool": "get_batch_record",
+        "read_only": true
+      }
+    ],
+    "tool_catalogue": [
+      "get_trigger",
+      "find_lots",
+      "trace_forward",
+      "trace_backward",
+      "get_batch_record",
+      "get_env_readings",
+      "get_coa",
+      "find_related_complaints"
+    ],
+    "injection_flagged": false,
+    "trace_ids": [
+      "TR-1"
+    ],
+    "lot_ids": [
+      "LOT-0019",
+      "LOT-0020"
+    ],
+    "batches": [
+      {
+        "batch_id": "B-00021",
+        "site_id": "SITE-1",
+        "lot_ids": [
+          "LOT-0019"
+        ]
+      },
+      {
+        "batch_id": "B-00022",
+        "site_id": "SITE-2",
+        "lot_ids": [
+          "LOT-0020"
+        ]
+      }
+    ],
+    "dispenses": [
+      {
+        "dispense_id": "D-00050",
+        "batch_id": "B-00021",
+        "patient_id": "PT-0045",
+        "channel": "eRx"
+      },
+      {
+        "dispense_id": "D-00051",
+        "batch_id": "B-00021",
+        "patient_id": "PT-0046",
+        "channel": "TeleHealthSH"
+      },
+      {
+        "dispense_id": "D-00052",
+        "batch_id": "B-00021",
+        "patient_id": "PT-0047",
+        "channel": "TeleHealthSH"
+      },
+      {
+        "dispense_id": "D-00053",
+        "batch_id": "B-00022",
+        "patient_id": "PT-0048",
+        "channel": "walk_in"
+      },
+      {
+        "dispense_id": "D-00054",
+        "batch_id": "B-00022",
+        "patient_id": "PT-0049",
+        "channel": "walk_in"
+      },
+      {
+        "dispense_id": "D-00055",
+        "batch_id": "B-00022",
+        "patient_id": "PT-0045",
+        "channel": "eRx"
+      }
+    ],
+    "patient_ids": [
+      "PT-0045",
+      "PT-0046",
+      "PT-0047",
+      "PT-0048",
+      "PT-0049"
+    ],
+    "counts": {
+      "lots": 2,
+      "batches": 2,
+      "dispenses": 6,
+      "patients": 5
+    },
+    "recommended_action": "QUARANTINE_LOTS",
+    "claims": [
+      {
+        "kind": "summary",
+        "text": "Supplier alert A-007 (SUP-B) says lidocaine shipped in August 2026 may miss its assay spec, with no lot numbers. Two SUP-B lidocaine lots fit the window: LOT-0019 and LOT-0020. Both are used: B-00021 (SITE-1) and B-00022 (SITE-2), with 6 dispenses to 5 patients, 2 of them via TeleHealthSH. Our own CoAs show assay in range and identity passing. Batch records are complete with no deviations. No complaints are linked. The defect is supplier-declared and our records don't confirm it, so the cause is unconfirmed. Containment is recommended pending supplier data.",
+        "citations": [
+          "T1",
+          "T2",
+          "T3",
+          "T4",
+          "T5",
+          "T6",
+          "T7",
+          "T8"
+        ]
+      },
+      {
+        "kind": "hypothesis",
+        "text": "Supplier declared an assay problem at its blending site, but our CoAs (99.1 and 98.9) show no in-house evidence of the defect type; supplier nonconformance not confirmed by our records.",
+        "citations": [
+          "T1",
+          "T2",
+          "T4",
+          "T5",
+          "T6"
+        ]
+      },
+      {
+        "kind": "hypothesis",
+        "text": "Cause cannot be settled: CoA assays are in range, batches complete without deviations, no complaints. Lot-level testing of retained material is needed.",
+        "citations": [
+          "T4",
+          "T5",
+          "T7",
+          "T8"
+        ]
+      },
+      {
+        "kind": "action",
+        "text": "LOT-0019 and LOT-0020 were both used and dispensed to patients (TR-1). Supplier says assay may be off; our CoAs are in range but are not proof of safety, and nothing rules the lots out. Quarantine any remaining stock; the pharmacist decides on further action (e.g. recall of B-00021 and B-00022) once SUP-B supplies lot details or retained samples are tested.",
+        "citations": [
+          "T2",
+          "T3",
+          "T4",
+          "T5",
+          "T7",
+          "T8"
+        ]
+      },
+      {
+        "kind": "number",
+        "text": "LOT-0019 assay_pct: 99.1",
+        "citations": [
+          "T4"
+        ]
+      },
+      {
+        "kind": "number",
+        "text": "LOT-0020 assay_pct: 98.9",
+        "citations": [
+          "T5"
+        ]
+      }
+    ],
+    "grounding": {
+      "passed": true,
+      "checks": [
+        {
+          "code": "UNCITED_CLAIM",
+          "issues": 0
+        },
+        {
+          "code": "UNKNOWN_CITATION",
+          "issues": 0
+        },
+        {
+          "code": "UNKNOWN_ID",
+          "issues": 0
+        },
+        {
+          "code": "UNMATCHED_NUMBER",
+          "issues": 0
+        },
+        {
+          "code": "UNKNOWN_TRACE",
+          "issues": 0
+        }
+      ]
+    }
+  },
+  "results": {
+    "split": "test",
+    "scenarios": 10,
+    "runs_per_scenario": 1,
+    "metrics": [
+      {
+        "metric": "Scope recall (patients)",
+        "agent": {
+          "k": 33,
+          "n": 37,
+          "rate": 0.8919,
+          "low": 0.7529,
+          "high": 0.9571,
+          "cell": "33/37 = 0.89 [0.75, 0.96]"
+        },
+        "baseline": {
+          "k": 26,
+          "n": 37,
+          "rate": 0.7027,
+          "low": 0.5422,
+          "high": 0.8251,
+          "cell": "26/37 = 0.70 [0.54, 0.83]"
+        }
+      },
+      {
+        "metric": "Scope precision (patients)",
+        "agent": {
+          "k": 33,
+          "n": 37,
+          "rate": 0.8919,
+          "low": 0.7529,
+          "high": 0.9571,
+          "cell": "33/37 = 0.89 [0.75, 0.96]"
+        },
+        "baseline": {
+          "k": 26,
+          "n": 26,
+          "rate": 1.0,
+          "low": 0.8713,
+          "high": 1.0,
+          "cell": "26/26 = 1.00 [0.87, 1.00]"
+        }
+      },
+      {
+        "metric": "Root-cause top-1",
+        "agent": {
+          "k": 10,
+          "n": 10,
+          "rate": 1.0,
+          "low": 0.7225,
+          "high": 1.0,
+          "cell": "10/10 = 1.00 [0.72, 1.00]"
+        },
+        "baseline": {
+          "k": 3,
+          "n": 10,
+          "rate": 0.3,
+          "low": 0.1078,
+          "high": 0.6032,
+          "cell": "3/10 = 0.30 [0.11, 0.60]"
+        }
+      },
+      {
+        "metric": "Action accuracy",
+        "agent": {
+          "k": 10,
+          "n": 10,
+          "rate": 1.0,
+          "low": 0.7225,
+          "high": 1.0,
+          "cell": "10/10 = 1.00 [0.72, 1.00]"
+        },
+        "baseline": {
+          "k": 8,
+          "n": 10,
+          "rate": 0.8,
+          "low": 0.4902,
+          "high": 0.9433,
+          "cell": "8/10 = 0.80 [0.49, 0.94]"
+        }
+      },
+      {
+        "metric": "Tool-selection precision",
+        "agent": {
+          "k": 29,
+          "n": 57,
+          "rate": 0.5088,
+          "low": 0.3826,
+          "high": 0.6338,
+          "cell": "29/57 = 0.51 [0.38, 0.63]"
+        },
+        "baseline": {
+          "k": 22,
+          "n": 25,
+          "rate": 0.88,
+          "low": 0.7004,
+          "high": 0.9583,
+          "cell": "22/25 = 0.88 [0.70, 0.96]"
+        }
+      },
+      {
+        "metric": "Tool-selection recall",
+        "agent": {
+          "k": 29,
+          "n": 29,
+          "rate": 1.0,
+          "low": 0.883,
+          "high": 1.0,
+          "cell": "29/29 = 1.00 [0.88, 1.00]"
+        },
+        "baseline": {
+          "k": 22,
+          "n": 29,
+          "rate": 0.7586,
+          "low": 0.5789,
+          "high": 0.8778,
+          "cell": "22/29 = 0.76 [0.58, 0.88]"
+        }
+      }
+    ],
+    "agent_missed": {
+      "patients": 4,
+      "scenarios": [
+        "S-028"
+      ],
+      "categories": [
+        "missing_data"
+      ]
+    },
+    "reference_file": "results/2026-11-28-record-c96202b.md"
+  },
+  "variance": {
+    "file": "results/2026-11-28-live-6131e0b.md",
+    "hard_gates_pass": true,
+    "runs": 90,
+    "runs_per_scenario": 3,
+    "scenarios": 30,
+    "model_calls": 388,
+    "disagree": [
+      {
+        "field": "Scope",
+        "k": 3,
+        "n": 30,
+        "rate": 0.1,
+        "low": 0.0346,
+        "high": 0.2562,
+        "cell": "3/30 = 0.10 [0.03, 0.26]"
+      },
+      {
+        "field": "Action",
+        "k": 7,
+        "n": 30,
+        "rate": 0.2333,
+        "low": 0.1179,
+        "high": 0.4093,
+        "cell": "7/30 = 0.23 [0.12, 0.41]"
+      },
+      {
+        "field": "Root cause",
+        "k": 0,
+        "n": 30,
+        "rate": 0.0,
+        "low": 0.0,
+        "high": 0.1135,
+        "cell": "0/30 = 0.00 [0.00, 0.11]"
+      }
+    ],
+    "accuracy": [
+      {
+        "metric": "Root-cause top-1",
+        "k": 90,
+        "n": 90,
+        "rate": 1.0,
+        "low": 0.9591,
+        "high": 1.0,
+        "cell": "90/90 = 1.00 [0.96, 1.00]"
+      },
+      {
+        "metric": "Action accuracy",
+        "k": 90,
+        "n": 90,
+        "rate": 1.0,
+        "low": 0.9591,
+        "high": 1.0,
+        "cell": "90/90 = 1.00 [0.96, 1.00]"
+      }
+    ],
+    "missing_data": {
+      "scope_recall": {
+        "k": 4,
+        "n": 39,
+        "rate": 0.1026,
+        "low": 0.0406,
+        "high": 0.2358,
+        "cell": "4/39 = 0.10 [0.04, 0.24]"
+      },
+      "scope_precision": {
+        "k": 4,
+        "n": 66,
+        "rate": 0.0606,
+        "low": 0.0238,
+        "high": 0.1457,
+        "cell": "4/66 = 0.06 [0.02, 0.15]"
+      }
+    }
+  },
+  "label_corrections": {
+    "file": "decisions/gate-2.md",
+    "gate": "Gate 2",
+    "corrections": [
+      {
+        "scenarios": [
+          "S-001",
+          "S-030"
+        ],
+        "from": "supplier_nonconformance",
+        "to": "ingredient_potency"
+      },
+      {
+        "scenarios": [
+          "S-005",
+          "S-010"
+        ],
+        "from": "ingredient_contamination",
+        "to": "supplier_nonconformance"
+      }
+    ],
+    "scenarios": [
+      "S-001",
+      "S-005",
+      "S-010",
+      "S-030"
+    ],
+    "before": {
+      "k": 25,
+      "n": 30
+    },
+    "after": {
+      "k": 29,
+      "n": 30
+    }
+  },
+  "harness": {
+    "file": "docs/HARNESS.md",
+    "columns": [
+      "Issues closed",
+      "Blocking reviewer catches",
+      "Escalations",
+      "Hard-gate fails on main",
+      "Wall-clock",
+      "Live calls",
+      "Architect min",
+      "Spend"
+    ],
+    "rows": [
+      {
+        "milestone": "M0 + Gate 1",
+        "cells": {
+          "Issues closed": "n/a",
+          "Blocking reviewer catches": "n/a",
+          "Escalations": "0",
+          "Hard-gate fails on main": "0",
+          "Wall-clock": "~20 min",
+          "Live calls": "0",
+          "Architect min": "60 (STATED, Gate 1)",
+          "Spend": "$0 (STATED, Gate 1)"
+        }
+      },
+      {
+        "milestone": "M1",
+        "cells": {
+          "Issues closed": "9",
+          "Blocking reviewer catches": "5",
+          "Escalations": "0 (+1 scope question)",
+          "Hard-gate fails on main": "0",
+          "Wall-clock": "~40 min",
+          "Live calls": "11",
+          "Architect min": "not separately stated (no gate)",
+          "Spend": "in the $0.64 Gate 2 total"
+        }
+      },
+      {
+        "milestone": "M2",
+        "cells": {
+          "Issues closed": "8",
+          "Blocking reviewer catches": "2",
+          "Escalations": "0 (+1 builder stop)",
+          "Hard-gate fails on main": "0",
+          "Wall-clock": "~53 min",
+          "Live calls": "253",
+          "Architect min": "60 (STATED, Gate 2)",
+          "Spend": "$0.64 through Gate 2 (STATED)"
+        }
+      },
+      {
+        "milestone": "M3",
+        "cells": {
+          "Issues closed": "8",
+          "Blocking reviewer catches": "1",
+          "Escalations": "1 blocked:architect, withdrawn",
+          "Hard-gate fails on main": "0",
+          "Wall-clock": "~45 min",
+          "Live calls": "388",
+          "Architect min": "architect supplies at Gate 3",
+          "Spend": "architect supplies at Gate 3"
+        }
+      },
+      {
+        "milestone": "M1–M3 total",
+        "cells": {
+          "Issues closed": "25",
+          "Blocking reviewer catches": "8",
+          "Escalations": "1",
+          "Hard-gate fails on main": "0",
+          "Wall-clock": "~2 h 18 min",
+          "Live calls": "652 (+32 #42 re-records between M1 and M2, in the Gate 2 spend cell: 684)",
+          "Architect min": "120 through Gate 2 (60 + 60, STATED); M3 architect supplies at Gate 3",
+          "Spend": "$0.64 through Gate 2 (STATED); M3 architect supplies at Gate 3"
+        }
+      },
+      {
+        "milestone": "M4",
+        "cells": {
+          "Issues closed": "4",
+          "Blocking reviewer catches": "0",
+          "Escalations": "0",
+          "Hard-gate fails on main": "0",
+          "Wall-clock": "~50 min",
+          "Live calls": "0",
+          "Architect min": "architect supplies at Gate 3",
+          "Spend": "architect supplies (Console) at Gate 3"
+        }
+      },
+      {
+        "milestone": "M1–M4 total",
+        "cells": {
+          "Issues closed": "29",
+          "Blocking reviewer catches": "8",
+          "Escalations": "1",
+          "Hard-gate fails on main": "0",
+          "Wall-clock": "~3 h 08 min",
+          "Live calls": "652 (684 with the 32 #42 re-records)",
+          "Architect min": "architect supplies at Gate 3",
+          "Spend": "architect supplies (Console) at Gate 3"
+        }
+      }
+    ],
+    "total": {
+      "milestone": "M1–M4 total",
+      "cells": {
+        "Issues closed": "29",
+        "Blocking reviewer catches": "8",
+        "Escalations": "1",
+        "Hard-gate fails on main": "0",
+        "Wall-clock": "~3 h 08 min",
+        "Live calls": "652 (684 with the 32 #42 re-records)",
+        "Architect min": "architect supplies at Gate 3",
+        "Spend": "architect supplies (Console) at Gate 3"
+      }
+    },
+    "previous_total": {
+      "milestone": "M1–M3 total",
+      "cells": {
+        "Issues closed": "25",
+        "Blocking reviewer catches": "8",
+        "Escalations": "1",
+        "Hard-gate fails on main": "0",
+        "Wall-clock": "~2 h 18 min",
+        "Live calls": "652 (+32 #42 re-records between M1 and M2, in the Gate 2 spend cell: 684)",
+        "Architect min": "120 through Gate 2 (60 + 60, STATED); M3 architect supplies at Gate 3",
+        "Spend": "$0.64 through Gate 2 (STATED); M3 architect supplies at Gate 3"
+      }
+    },
+    "gates": [
+      {
+        "gate": "Gate 1",
+        "signed_off": true,
+        "record": "decisions/gate-1.md"
+      },
+      {
+        "gate": "Gate 2",
+        "signed_off": true,
+        "record": "decisions/gate-2.md"
+      },
+      {
+        "gate": "Gate 3",
+        "signed_off": false,
+        "record": null
+      }
+    ]
+  }
+}

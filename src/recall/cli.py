@@ -4,8 +4,9 @@
 already in the log) and appends the quality pharmacist's decision. Every option is required; nothing is decided
 by default.
 `recall audit verify` recomputes the audit hash chain and reports the first broken link.
-`recall trace [--out DIR] [--check]` exports the showcase REPLAY runs for the viewer (SPEC §12); `--check` compares
-instead of writing and exits 1 on drift.
+`recall trace [--out DIR] [--overview FILE] [--check]` exports the showcase REPLAY runs for the viewer (SPEC §12)
+and, by default, viewer/overview.json for the How it works page (S4.5); `--check` compares instead of writing and
+exits 1 on drift.
 `recall investigate <scenario> [--json]` runs one scenario in REPLAY and prints the code-assembled packet, with
 patient names joined for display by `recall.names` (through `recall.trace`). REPLAY only, whatever RECALL_MODE says,
 so it needs no key.
@@ -55,6 +56,9 @@ def _parser() -> argparse.ArgumentParser:
     trace_cmd = commands.add_parser("trace", help="Export the showcase REPLAY runs to viewer/traces/*.json.")
     trace_cmd.add_argument("--out", type=Path, default=None, help="Output directory (default: viewer/traces).")
     trace_cmd.add_argument("--check", action="store_true", help="Compare with --out instead of writing; exit 1 on drift.")
+    trace_cmd.add_argument("--overview", type=Path, default=None,
+                           help="overview.json for the How it works page (default: viewer/overview.json when --out "
+                                "is not given; with --out, written only if this is given).")
     inv = commands.add_parser("investigate", help="Run one scenario in REPLAY and print its packet.")
     inv.add_argument("scenario", help="Scenario ID, e.g. S-002.")
     inv.add_argument("--json", action="store_true", help="Print the packet and named patients as JSON.")
@@ -67,18 +71,26 @@ def _trace(args: argparse.Namespace) -> int:
     from recall import trace  # imported here so `decide` and `audit` don't load the agent
 
     out = args.out if args.out is not None else trace.DEFAULT_OUT
+    overview = args.overview if args.overview is not None or args.out is not None else trace.DEFAULT_OVERVIEW
     rendered = trace.render_all()
+    overview_text = trace.render_overview(rendered) if overview is not None else None
     if args.check:
         problems = trace.diff(out, rendered)
+        if overview_text is not None:
+            problems += trace.overview_diff(overview, overview_text)
         for problem in problems:
             print(problem, file=sys.stderr)
         if problems:
             print("viewer traces are out of date: run `make traces` and commit the result", file=sys.stderr)
             return EXIT_ERROR
-        print(f"{len(rendered)} trace files match")
+        print(f"{len(rendered) + (overview_text is not None)} viewer files match")
         return EXIT_OK
     for path in trace.write_all(out, rendered):
         print(path.name)
+    if overview_text is not None:
+        overview.parent.mkdir(parents=True, exist_ok=True)
+        overview.write_text(overview_text, encoding="utf-8")
+        print(overview.name)
     return EXIT_OK
 
 
