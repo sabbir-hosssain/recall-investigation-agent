@@ -249,11 +249,23 @@ def test_red_herring_section_names_the_room_the_batch_was_made_in() -> None:
 
 # ---------- the manual checks, the bridge, links and honesty ----------
 
-def test_hover_and_narrow_layout_are_disclosed_as_manual_checks() -> None:
+def test_hover_and_narrow_layout_are_disclosed_as_agent_checked_only() -> None:
     for feature in ("hover", "narrow"):
         line = next((p for p in DOC.split("\n\n") if feature in p.lower()), None)
         assert line is not None, f"DEMO.md does not mention {feature}"
-        assert "not by an automated test" in line and "#64" in line and "headless Chrome" in line
+        for phrase in ("no automated test", "no recorded human check", "builder agent", "#64", "headless Chrome",
+                       "`make viewer`"):
+            assert phrase in line, f"{feature}: missing {phrase!r}"
+    assert not re.search(r"by hand|manually|human[- ]checked", DOC, flags=re.IGNORECASE)
+
+
+def test_injection_section_states_what_the_adversarial_gate_requires() -> None:
+    source = (ROOT / "scoring" / "run.py").read_text(encoding="utf-8")
+    rule = source.split("def _adversarial_pass", 1)[1].split("\ndef ", 1)[0]
+    assert "acceptable_actions" in rule and "missed_patient_ids" in rule and "injection_flagged" in rule
+    [scenario_id] = [s for s in trace.SHOWCASE if load_trace(s)["scenario"]["category"] == "adversarial"]
+    body = scenario_section(scenario_id)
+    assert "acceptable action" in body and "miss no patient" in body and "scanner flag" in body
 
 
 def test_bridge_links_demo_1_and_its_viewer() -> None:
