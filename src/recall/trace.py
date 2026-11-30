@@ -54,6 +54,8 @@ FANOUT_SCENARIO = SHOWCASE[0]
 README_PATH = REPO_ROOT / "README.md"
 GATE2_PATH = REPO_ROOT / "decisions" / "gate-2.md"
 HARNESS_PATH = REPO_ROOT / "docs" / "HARNESS.md"
+HARNESS_DESIGN_PATH = REPO_ROOT / "docs" / "HARNESS_DESIGN.md"
+DECISIONS_DIR = REPO_ROOT / "decisions"
 HARNESS_TABLE = "## Compared with compound-intake-demo"
 HARNESS_COLUMNS = ("Issues closed", "Blocking reviewer catches", "Escalations", "Hard-gate fails on main", "Wall-clock",
                    "Live calls", "Architect min", "Spend")
@@ -334,7 +336,11 @@ def heldout_results(*, client: Any, store: Store, scenarios_dir: Path | None = N
     for name, fn in metrics.METRICS.items():
         a, b = fn(agent), fn(baseline)
         rows.append({"metric": name, "agent": _proportion(a.k, a.n), "baseline": _proportion(b.k, b.n)})
+    missed = [o for o in agent if o.missed_patient_ids]
     return {"split": "test", "scenarios": len(specs), "runs_per_scenario": 1, "metrics": rows,
+            "agent_missed": {"patients": sum(len(o.missed_patient_ids) for o in missed),
+                             "scenarios": sorted({o.scenario_id for o in missed}),
+                             "categories": sorted({o.category for o in missed})},
             "reference_file": _relative(readme_results("record"))}
 
 
@@ -372,7 +378,7 @@ def label_corrections(path: Path = GATE2_PATH) -> dict[str, Any]:
     if not pairs or not effect:
         raise ValueError(f"{path.name}: label corrections not found")
     k0, n0, k1, n1 = map(int, effect.groups())
-    return {"file": _relative(path),
+    return {"file": _relative(path), "gate": f"Gate {Path(path).stem.split('-')[-1]}",
             "corrections": [{"scenarios": [a, b], "from": old, "to": new} for a, b, old, new in pairs],
             "scenarios": sorted({s for a, b, *_ in pairs for s in (a, b)}),
             "before": {"k": k0, "n": n0}, "after": {"k": k1, "n": n1}}
@@ -402,7 +408,21 @@ def harness_numbers(path: Path = HARNESS_PATH) -> dict[str, Any]:
     if not totals:
         raise ValueError(f"{path.name}: no total row in the comparison table")
     return {"file": _relative(path), "columns": list(HARNESS_COLUMNS), "rows": out, "total": totals[-1],
-            "previous_total": totals[-2] if len(totals) > 1 else None}
+            "previous_total": totals[-2] if len(totals) > 1 else None, "gates": architect_gates()}
+
+
+def architect_gates(design: Path = HARNESS_DESIGN_PATH, decisions: Path = DECISIONS_DIR) -> list[dict[str, Any]]:
+    """The human gates named in docs/HARNESS_DESIGN.md, each signed off only if its decisions/gate-<n>.md exists."""
+    line = next((ln for ln in design.read_text(encoding="utf-8").splitlines() if ln.startswith("**Human:**")), "")
+    numbers = list(dict.fromkeys(re.findall(r"Gate (\d+)", line)))
+    if not numbers:
+        raise ValueError(f"{design.name}: no gates on the **Human:** line")
+    gates = []
+    for n in numbers:
+        record = Path(decisions) / f"gate-{n}.md"
+        gates.append({"gate": f"Gate {n}", "signed_off": record.is_file(),
+                      "record": _relative(record) if record.is_file() else None})
+    return gates
 
 
 def build_overview(rendered: dict[str, str], *, client: Any, store: Store,

@@ -47,6 +47,7 @@ details.tech p { margin-bottom: 6px; }
 .viz .code rect, .viz .audit rect, .viz .main rect { fill: var(--ok-bg); stroke: var(--ok); }
 .viz .agent rect, .viz .agentbox rect { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 5 3; }
 .viz .human rect, .viz .gate rect { fill: var(--warn-bg); stroke: var(--warn); }
+.viz .gate.pending rect { fill: var(--surface); stroke: var(--muted); stroke-dasharray: 4 3; }
 .viz .alert rect { fill: var(--bad-bg); stroke: var(--bad); }
 .viz .option rect, .viz .lane rect, .viz .claim rect { fill: var(--surface); stroke: var(--ink-2); }
 .viz .untrusted { fill: var(--warn-bg); stroke: var(--warn); stroke-width: 2; stroke-dasharray: 6 4; }

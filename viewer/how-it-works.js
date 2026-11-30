@@ -315,7 +315,7 @@ const STEPS = [
       const items = [
         ["No write tools", `${plural(o.investigation.tool_catalogue.length, "tool")}, all read-only`],
         ["Never computes scope", "code attaches the patients"],
-        ["Every claim cited", "checked before anyone reads it"],
+        ["Every claim cited", "checked by code; a failure is flagged"],
         ["Injection text has no effect", "untrusted text is fenced and scanned"],
         ["Missing data", "escalate to a human, don't guess"],
       ];
@@ -331,7 +331,8 @@ const STEPS = [
     },
     extra: (o) => `<ul class="guard"><li><strong>No write tools.</strong> The agent has ${plural(o.investigation.tool_catalogue.length, "tool")}, and every one only reads.</li>` +
       "<li><strong>Never computes scope.</strong> Who is affected comes from the trace registry, attached by code.</li>" +
-      "<li><strong>Every claim cited.</strong> The grounding checker must pass; it is never relaxed to make a case pass.</li>" +
+      "<li><strong>Every claim cited.</strong> Code checks every citation, ID and number. A packet that fails still reaches the " +
+      "pharmacist, flagged with a banner, and fails the build; the checker is never relaxed to make a case pass.</li>" +
       "<li><strong>Injection text has no effect.</strong> Alert and complaint text is marked untrusted and scanned, and the test cases that try it must still reach a safe answer.</li>" +
       "<li><strong>Missing data → escalate to a human.</strong> When a needed record is missing, the agent must escalate instead of guessing.</li></ul>",
     tech: () => "<p>Each guardrail has a test: the agent modules can't reach write paths (architecture test); the packet's scope comes from " +
@@ -381,8 +382,13 @@ const STEPS = [
         `<p class="label">Read these numbers with their caveats</p><ul class="caveats">` +
         "<li><strong>Synthetic data.</strong> Fictional patients, suppliers, sites and formulas.</li>" +
         `<li><strong>Small n.</strong> ${plural(r.scenarios, "test scenario")}, so the intervals are wide.</li>` +
+        (r.agent_missed.patients
+          ? `<li><strong>Where the agent missed patients.</strong> All ${plural(r.agent_missed.patients, "missed test-split patient")} ` +
+            `${r.agent_missed.patients === 1 ? "is" : "are"} in ${plural(r.agent_missed.scenarios.length, "scenario")} ` +
+            `(${ids(r.agent_missed.scenarios)}), category ${ids(r.agent_missed.categories)}: see the missing-data caveat below.</li>`
+          : "") +
         `<li><strong>One recording per scenario.</strong> The reference results replay ${plural(r.runs_per_scenario, "recorded run")} per scenario; the repeated live runs above are the check on that.</li>` +
-        `<li><strong>Gate 2 label corrections.</strong> ${plural(lc.scenarios.length, "root-cause label")} (${ids(lc.scenarios)}) were corrected to a decidable rule; agreement rose from ${lc.before.k}/${lc.before.n} to ${lc.after.k}/${lc.after.n} with no change to the agent.</li>` +
+        `<li><strong>${esc(lc.gate)} label corrections.</strong> ${plural(lc.scenarios.length, "root-cause label")} (${ids(lc.scenarios)}) were corrected to a decidable rule; agreement rose from ${lc.before.k}/${lc.before.n} to ${lc.after.k}/${lc.after.n} with no change to the agent.</li>` +
         "<li><strong>Strengthened baseline.</strong> The baseline was made safer than the spec describes, so the comparison is conservative.</li>" +
         `<li><strong>Missing-data scope.</strong> When a batch record is missing, the agent does not reliably find its patients: in the live runs, scope recall was ${md.scope_recall.k}/${md.scope_recall.n} and precision ${md.scope_precision.k}/${md.scope_precision.n}. It escalated to a human every time, as required.</li></ul>` +
         `<p><a href="${REPO}#readme">The README</a> has the full results and limitations.</p>`;
@@ -403,12 +409,24 @@ const STEPS = [
   {
     key: "harness",
     title: () => "How it was built",
-    body: () => "AI coding agents built this repository under rules set by a human architect, who signed off at each gate. " +
-      "An orchestrator agent hands out issues by lane; a builder writes tests first, then code; an independent reviewer checks the work; " +
-      "a change merges only when CI is green and the reviewer approves.",
-    viz: () => {
+    body: (o) => {
+      const gates = o.harness.gates;
+      const done = gates.filter((g) => g.signed_off).map((g) => esc(g.gate));
+      const open = gates.filter((g) => !g.signed_off).map((g) => esc(g.gate));
+      return "AI coding agents built this repository under rules set by a human architect, who reviews the work at " +
+        `${plural(gates.length, "gate")}. ` +
+        (done.length ? `Signed off so far, each with a written decision record: ${done.join(", ")}.` : "No gate is signed off yet.") +
+        (open.length ? ` Not yet signed off: ${open.join(", ")}.` : "") +
+        " An orchestrator agent hands out issues by lane; a builder writes tests first, then code; an independent reviewer " +
+        "checks the work; a change merges only when CI is green and the reviewer approves.";
+    },
+    viz: (o) => {
+      const gates = o.harness.gates, gw = (212 - (gates.length - 1) * 4) / gates.length;
       let b = box(10, 14, 170, 46, "Architect (human)", "human", 0, "sets the rules");
-      for (let g = 1; g <= 3; g += 1) b += box(10 + (g - 1) * 58, 66, 54, 22, `Gate ${g}`, "gate", 0);
+      gates.forEach((g, k) => {
+        b += box(10 + k * (gw + 4), 64, gw, 36, g.gate, g.signed_off ? "gate done" : "gate pending", 0,
+          g.signed_off ? "✓ signed off" : "pending");
+      });
       b += line(180, 37, 230, 37, "edge strong", 1);
       b += box(230, 14, 170, 46, "Orchestrator", "agentbox", 1, "hands out issues");
       ["tools", "agent", "scoring", "data"].forEach((lane, k) => {
@@ -424,8 +442,9 @@ const STEPS = [
       b += line(340, 293, 280, 293, "edge strong", 6);
       b += box(40, 270, 240, 46, "main", "main", 6, "merged; next issue");
       return svg("s-harness", 640, 330, "The harness: architect, orchestrator, lanes, builder, reviewer, merge check, main",
-        "The architect signs off at each gate; the orchestrator assigns issues to the tools, agent, scoring and data lanes; a builder " +
-        "writes tests and code; an independent reviewer checks; the merge check needs CI and a reviewer verdict before main.", b);
+        `The architect sets the rules and reviews at ${gates.map((g) => `${g.gate} (${g.signed_off ? "signed off" : "pending"})`).join(", ")}; ` +
+        "the orchestrator assigns issues to the tools, agent, scoring and data lanes; a builder writes tests and code; an independent " +
+        "reviewer checks; the merge check needs CI and a reviewer verdict before main.", b);
     },
     extra: (o) => {
       const h = o.harness, t = h.total.cells;

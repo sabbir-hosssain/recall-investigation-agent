@@ -36,9 +36,9 @@ DEMO1 = "https://sabbir-hosssain.github.io/compound-intake-demo/"
 ALLOWED_URL_PREFIXES = ("https://github.com/sabbir-hosssain/recall-investigation-agent",
                         "https://sabbir-hosssain.github.io/compound-intake-demo",
                         "https://sabbir-hosssain.github.io/recall-investigation-agent")
-# Structural text that may carry a digit: the interval level, the names of the sibling demo and the gates, and
-# heading tag names in markup the JS builds.
-ALLOWED_DIGIT_TEXT = (r"95%", r"\b[Dd]emo 1\b", r"\bGate [1-3]\b", r"(?<![\w-])h[1-6](?![\w-])")
+# Structural text that may carry a digit: the interval level, the sibling demo's name and heading tag names in markup
+# the JS builds. Gate names are not here: they come from overview.json, with whether each is signed off.
+ALLOWED_DIGIT_TEXT = (r"95%", r"\b[Dd]emo 1\b", r"(?<![\w-])h[1-6](?![\w-])")
 
 
 def read(path: Path) -> str:
@@ -196,6 +196,51 @@ def test_figures_still_to_be_supplied_are_kept_as_written(overview: dict) -> Non
     pending = [v for v in cells if "supplies" in v or "to log" in v]
     in_doc = "architect supplies" in read(trace.HARNESS_PATH).split(trace.HARNESS_TABLE, 1)[1]
     assert bool(pending) == in_doc
+
+
+def test_a_gate_is_signed_off_only_where_its_decision_record_exists(overview: dict) -> None:
+    gates = overview["harness"]["gates"]
+    assert gates  # not vacuous
+    for g in gates:
+        record = REPO / "decisions" / f"gate-{g['gate'].split()[-1]}.md"
+        assert g["signed_off"] == record.is_file(), g["gate"]
+        assert g["record"] == (f"decisions/{record.name}" if record.is_file() else None)
+    design = read(trace.HARNESS_DESIGN_PATH)
+    human = next(ln for ln in design.splitlines() if ln.startswith("**Human:**"))
+    assert [g["gate"] for g in gates] == list(dict.fromkeys(re.findall(r"Gate \d+", human)))
+
+
+def test_architect_gates_follow_the_decision_records(tmp_path: Path) -> None:
+    design = tmp_path / "design.md"
+    design.write_text("**Human:** Gate 1, Gate 2, Gate 3, and other items.\n", encoding="utf-8")
+    assert [g["signed_off"] for g in trace.architect_gates(design, tmp_path)] == [False, False, False]
+    (tmp_path / "gate-1.md").write_text("x\n", encoding="utf-8")
+    (tmp_path / "gate-3.md").write_text("x\n", encoding="utf-8")
+    assert [g["signed_off"] for g in trace.architect_gates(design, tmp_path)] == [True, False, True]
+
+
+def test_page_claims_sign_off_only_from_the_data() -> None:
+    """Who signed off is read from overview.json's gates, never asserted for every gate."""
+    js = read(JS)
+    assert "o.harness.gates" in js and "signed_off" in js
+    for phrase in (r"signed off at (each|every|all)", r"at (each|every) gate", r"all (the )?gates"):
+        assert not re.search(phrase, js + read(PAGE), flags=re.IGNORECASE), phrase
+
+
+def test_page_says_a_grounding_failure_is_flagged_not_blocked() -> None:
+    """Matches the README: a packet that fails grounding still reaches the pharmacist, with a banner."""
+    js = read(JS)
+    assert "still reaches the pharmacist" in read(REPO / "README.md")
+    assert "still reaches the " in js and "flagged" in js
+    for phrase in (r"before anyone reads", r"never reaches", r"is blocked", r"blocks the packet"):
+        assert not re.search(phrase, js, flags=re.IGNORECASE), phrase
+
+
+def test_test_split_misses_are_located(overview: dict) -> None:
+    missed = overview["results"]["agent_missed"]
+    recall = next(m for m in overview["results"]["metrics"] if m["metric"] == "Scope recall (patients)")["agent"]
+    assert missed["patients"] == recall["n"] - recall["k"]
+    assert bool(missed["scenarios"]) == bool(missed["patients"])
 
 
 def test_an_added_prose_section_does_not_change_the_harness_numbers(tmp_path: Path) -> None:

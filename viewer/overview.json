@@ -353,6 +353,15 @@
         }
       }
     ],
+    "agent_missed": {
+      "patients": 4,
+      "scenarios": [
+        "S-028"
+      ],
+      "categories": [
+        "missing_data"
+      ]
+    },
     "reference_file": "results/2026-11-28-record-c96202b.md"
   },
   "variance": {
@@ -432,6 +441,7 @@
   },
   "label_corrections": {
     "file": "decisions/gate-2.md",
+    "gate": "Gate 2",
     "corrections": [
       {
         "scenarios": [
@@ -595,6 +605,23 @@
         "Architect min": "120 through Gate 2 (60 + 60, STATED); M3 architect supplies at Gate 3",
         "Spend": "$0.64 through Gate 2 (STATED); M3 architect supplies at Gate 3"
       }
-    }
+    },
+    "gates": [
+      {
+        "gate": "Gate 1",
+        "signed_off": true,
+        "record": "decisions/gate-1.md"
+      },
+      {
+        "gate": "Gate 2",
+        "signed_off": true,
+        "record": "decisions/gate-2.md"
+      },
+      {
+        "gate": "Gate 3",
+        "signed_off": false,
+        "record": null
+      }
+    ]
   }
 }
